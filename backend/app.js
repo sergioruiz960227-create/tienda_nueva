@@ -11,6 +11,8 @@ const ventasRoutes = require('./src/routes/ventasRoutes');
 const creditosRoutes = require('./src/routes/creditosRoutes');
 const reportesRoutes = require('./src/routes/reportesRoutes');
 const dashboardRoutes = require('./src/routes/dashboardRoutes');
+const configuracionRoutes = require('./src/routes/configuracionRoutes');
+const respaldosRoutes = require('./src/routes/respaldosRoutes');
 
 const app = express();
 const puerto = process.env.PORT || 3001;
@@ -20,13 +22,15 @@ app.use(express.json());
 
 // Sirve las pantallas del front-end desde la misma dirección del servidor.
 // Las páginas HTML no se guardan en la memoria del navegador, para que "atrás" no reabra una sesión cerrada
-app.use(express.static(path.join(__dirname, '..', 'frontend'), {
-    setHeaders: (res, rutaArchivo) => {
-        if (rutaArchivo.endsWith('.html')) {
-            res.setHeader('Cache-Control', 'no-store');
-        }
-    }
-}));
+app.use(
+    express.static(path.join(__dirname, '..', 'frontend'), {
+        setHeaders: (res, rutaArchivo) => {
+            if (rutaArchivo.endsWith('.html')) {
+                res.setHeader('Cache-Control', 'no-store');
+            }
+        },
+    }),
+);
 
 // Ruta de comprobación: indica que la API está activa
 app.get('/api/salud', (req, res) => {
@@ -42,6 +46,8 @@ app.use('/api/ventas', ventasRoutes);
 app.use('/api/creditos', creditosRoutes);
 app.use('/api/reportes', reportesRoutes);
 app.use('/api/dashboard', dashboardRoutes);
+app.use('/api/configuracion', configuracionRoutes);
+app.use('/api/respaldos', respaldosRoutes);
 
 // Respuesta para rutas de la API que no existen
 app.use('/api', (req, res) => {
