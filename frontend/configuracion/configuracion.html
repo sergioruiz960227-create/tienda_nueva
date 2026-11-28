@@ -1,106 +1,383 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Tienda Nueva - Configuración</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="configuracion.css">
-</head>
-<body>
-
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="configuracion.css" />
+  </head>
+  <body>
     <div class="container">
-        <!-- MENÚ LATERAL INTERCONECTADO -->
-        <aside class="sidebar">
-            <h2>TIENDA NUEVA</h2>
-            <nav>
-                <a href="#">Dashboard</a>
-                <a href="#">Inventario</a>
-                <a href="#">Ventas</a>
-                <a href="#">Clientes</a>
-                <a href="#">Créditos</a>
-                <a href="#">Reportes</a>
-                <a href="#">Usuarios</a>
-                <a href="#" class="menu-activo">Configuración</a>
-            </nav>
-        </aside>
+      <!-- MENÚ LATERAL INTERCONECTADO -->
+      <aside class="sidebar">
+        <h2>TIENDA NUEVA</h2>
+        <nav>
+          <a href="#">Dashboard</a>
+          <a href="#">Inventario</a>
+          <a href="#">Ventas</a>
+          <a href="#">Clientes</a>
+          <a href="#">Créditos</a>
+          <a href="#">Reportes</a>
+          <a href="#">Usuarios</a>
+          <a href="#" class="menu-activo">Configuración</a>
+        </nav>
+      </aside>
 
-        <!-- CONTENIDO PRINCIPAL -->
-        <main class="main-content">
-            <!-- HEADER -->
-            <header class="header">
-                <div class="header-izquierda">
-                    <button class="btn-menu" id="btnMenu">☰</button>
-                    <h1>Configuración</h1>
-                </div>
-                <div class="usuario">
-                    <span>Administrador</span>
-                    <a href="../index/index.html" id="cerrarSesion">Cerrar Sesión</a>
-                </div>
-            </header>
+      <!-- CONTENIDO PRINCIPAL -->
+      <main class="main-content">
+        <!-- HEADER -->
+        <header class="header">
+          <div class="header-izquierda">
+            <button class="btn-menu" id="btnMenu" aria-label="Abrir menú">
+              ☰
+            </button>
+            <h1>Configuración</h1>
+          </div>
+          <div class="usuario">
+            <span>Administrador</span>
+            <a href="../index/index.html" id="cerrarSesion">Cerrar Sesión</a>
+          </div>
+        </header>
 
-            <!-- CONTENEDOR DE PANELES EN DOS COLUMNAS -->
-            <section class="cards-configuracion">
-                
-                <!-- Panel 1: Información de la tienda -->
-                <div class="card-config">
-                    <div class="info-bloque">
-                        <h3>Información de la tienda</h3>
-                        <p><strong>Nombre:</strong> Tienda Nueva del Libertador</p>
-                        <p><strong>NIT:</strong> 900103400-7</p>
-                        <p><strong>Teléfono:</strong> 3228602655</p>
+        <div class="contenido-config">
+          <!-- MENÚ DE SECCIONES: lateral en escritorio, pestañas con desplazamiento en celular -->
+          <nav class="menu-config" aria-label="Secciones de configuración">
+            <button
+              type="button"
+              class="opcion-config activa"
+              data-seccion="cuenta"
+              aria-current="true"
+            >
+              Mi cuenta
+            </button>
+            <button type="button" class="opcion-config" data-seccion="tienda">
+              Tienda
+            </button>
+            <button
+              type="button"
+              class="opcion-config"
+              data-seccion="respaldos"
+              id="opcionRespaldos"
+            >
+              Respaldos
+            </button>
+            <button type="button" class="opcion-config" data-seccion="sistema">
+              Sistema
+            </button>
+          </nav>
+
+          <div class="area-config">
+            <!-- Mensajes de la pantalla (reemplazan a los alert) -->
+            <div
+              id="mensaje"
+              class="mensaje"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></div>
+
+            <!-- 1. MI CUENTA (todos los usuarios) -->
+            <section
+              id="seccion-cuenta"
+              class="panel-config"
+              aria-labelledby="tituloCuenta"
+            >
+              <article class="tarjeta">
+                <h2 id="tituloCuenta">Mi cuenta</h2>
+                <dl class="datos">
+                  <div class="dato">
+                    <dt>Nombre</dt>
+                    <dd id="cuentaNombre">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Usuario</dt>
+                    <dd id="cuentaUsuario">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Rol</dt>
+                    <dd id="cuentaRol">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Correo</dt>
+                    <dd id="cuentaCorreo">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Teléfono</dt>
+                    <dd id="cuentaTelefono">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Último acceso</dt>
+                    <dd id="cuentaAcceso">—</dd>
+                  </div>
+                </dl>
+                <p class="nota">
+                  Estos datos son de solo lectura. Si algo está mal, el
+                  Administrador puede corregirlo en Usuarios.
+                </p>
+              </article>
+
+              <article class="tarjeta">
+                <h2>Cambiar contraseña</h2>
+                <form id="formContrasena" novalidate>
+                  <div class="campo">
+                    <label for="claveActual">Contraseña actual</label>
+                    <div class="campo-clave">
+                      <input
+                        type="password"
+                        id="claveActual"
+                        autocomplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        class="btn-ver"
+                        data-campo="claveActual"
+                        aria-label="Mostrar contraseña actual"
+                        aria-pressed="false"
+                      >
+                        Ver
+                      </button>
                     </div>
-                    <div class="icono-config">🛒</div>
-                </div>
-
-                <!-- Panel 2: Seguridad -->
-                <div class="card-config">
-                    <div class="info-bloque">
-                        <h3>Seguridad</h3>
-                        <p class="enlace-interno" id="linkPassword">Cambiar Contraseña</p>
-                        <p><strong>Último Acceso:</strong> 18/06/2026</p>
-                        <p><strong>Estado:</strong> Protegido</p>
+                  </div>
+                  <div class="campo">
+                    <label for="claveNueva">Contraseña nueva</label>
+                    <div class="campo-clave">
+                      <input
+                        type="password"
+                        id="claveNueva"
+                        autocomplete="new-password"
+                        maxlength="72"
+                      />
+                      <button
+                        type="button"
+                        class="btn-ver"
+                        data-campo="claveNueva"
+                        aria-label="Mostrar contraseña nueva"
+                        aria-pressed="false"
+                      >
+                        Ver
+                      </button>
                     </div>
-                    <div class="icono-config">🔑</div>
-                </div>
-
-                <!-- Panel 3: Preferencias -->
-                <div class="card-config">
-                    <div class="info-bloque">
-                        <h3>Preferencias</h3>
-                        <p><strong>Moneda:</strong> COP</p>
-                        <p><strong>Idioma:</strong> Español</p>
-                        <p><strong>Tema:</strong> Claro</p>
+                    <div class="indicador">
+                      <div class="barra">
+                        <span id="barraSeguridad" class="nivel-0"></span>
+                      </div>
+                      <span id="textoSeguridad">Seguridad: —</span>
                     </div>
-                    <div class="icono-config">⚙️</div>
-                </div>
-
-                <!-- Panel 4: Respaldos -->
-                <div class="card-config">
-                    <div class="info-bloque">
-                        <h3>Respaldos</h3>
-                        <p class="enlace-interno" id="linkCopia">Copia de Seguridad</p>
-                        <p><strong>Último Respaldo:</strong> 18/06/2026</p>
-                        <p><strong>Estado:</strong> Actualizado</p>
-                        <p><strong>Frecuencia:</strong> Diario</p>
+                    <p class="ayuda">
+                      Mínimo 6 caracteres y distinta de la actual.
+                    </p>
+                  </div>
+                  <div class="campo">
+                    <label for="claveConfirmar"
+                      >Confirmar contraseña nueva</label
+                    >
+                    <div class="campo-clave">
+                      <input
+                        type="password"
+                        id="claveConfirmar"
+                        autocomplete="new-password"
+                        maxlength="72"
+                      />
+                      <button
+                        type="button"
+                        class="btn-ver"
+                        data-campo="claveConfirmar"
+                        aria-label="Mostrar confirmación"
+                        aria-pressed="false"
+                      >
+                        Ver
+                      </button>
                     </div>
-                    <div class="icono-config">💾</div>
-                </div>
-
+                  </div>
+                  <button type="submit" class="btn-accion" id="btnCambiarClave">
+                    Cambiar contraseña
+                  </button>
+                </form>
+                <p class="nota">
+                  Las sesiones que ya estén abiertas siguen valiendo hasta que
+                  venzan (8 horas).
+                </p>
+              </article>
             </section>
 
-            <!-- BOTÓN INFERIOR DE ACCIÓN -->
-            <section class="seccion-guardar">
-                <button id="btnGuardarConfiguracion" class="btn-guardar">Guardar configuración</button>
+            <!-- 2. TIENDA (la edita solo el Administrador) -->
+            <section
+              id="seccion-tienda"
+              class="panel-config"
+              aria-labelledby="tituloTienda"
+              hidden
+            >
+              <article class="tarjeta">
+                <h2 id="tituloTienda">Datos de la tienda</h2>
+                <p class="aviso aviso-info" id="avisoSoloLectura" hidden>
+                  Solo el Administrador puede editar estos datos.
+                </p>
+                <form id="formTienda" novalidate>
+                  <div class="rejilla-campos">
+                    <div class="campo">
+                      <label for="tiendaNombre">Nombre</label>
+                      <input
+                        type="text"
+                        id="tiendaNombre"
+                        maxlength="100"
+                        autocomplete="off"
+                      />
+                    </div>
+                    <div class="campo">
+                      <label for="tiendaNit">NIT</label>
+                      <input
+                        type="text"
+                        id="tiendaNit"
+                        maxlength="20"
+                        autocomplete="off"
+                      />
+                    </div>
+                    <div class="campo">
+                      <label for="tiendaTelefono">Teléfono</label>
+                      <input
+                        type="text"
+                        id="tiendaTelefono"
+                        maxlength="20"
+                        autocomplete="off"
+                      />
+                    </div>
+                    <div class="campo">
+                      <label for="tiendaCorreo">Correo</label>
+                      <input
+                        type="text"
+                        id="tiendaCorreo"
+                        maxlength="100"
+                        autocomplete="off"
+                      />
+                    </div>
+                    <div class="campo campo-ancho">
+                      <label for="tiendaDireccion">Dirección</label>
+                      <input
+                        type="text"
+                        id="tiendaDireccion"
+                        maxlength="200"
+                        autocomplete="off"
+                      />
+                    </div>
+                  </div>
+                  <button
+                    type="submit"
+                    class="btn-accion"
+                    id="btnGuardarTienda"
+                  >
+                    Guardar cambios
+                  </button>
+                </form>
+                <p class="nota" id="tiendaActualizacion">—</p>
+              </article>
             </section>
-        </main>
+
+            <!-- 3. RESPALDOS (solo Administrador) -->
+            <section
+              id="seccion-respaldos"
+              class="panel-config"
+              aria-labelledby="tituloRespaldos"
+              hidden
+            >
+              <article class="tarjeta">
+                <div class="fila-estado">
+                  <h2 id="tituloRespaldos">Estado de las copias</h2>
+                  <span id="estadoCopias" class="insignia">—</span>
+                </div>
+                <p class="nota" id="ultimaCopia">—</p>
+                <button type="button" class="btn-accion" id="btnGenerarCopia">
+                  Generar copia ahora
+                </button>
+              </article>
+
+              <article class="tarjeta">
+                <h2>Últimas copias</h2>
+                <ul class="lista-copias" id="listaCopias"></ul>
+                <p class="nota">Se conservan las 20 copias más recientes.</p>
+              </article>
+
+              <article class="tarjeta">
+                <h2>Cómo restaurar una copia</h2>
+                <p class="aviso aviso-alerta">
+                  Restaurar reemplaza los datos actuales. Genera una copia nueva
+                  antes de empezar.
+                </p>
+                <ol class="pasos">
+                  <li>
+                    Descarga el archivo .sql de la copia que quieres recuperar.
+                  </li>
+                  <li>Abre phpMyAdmin desde el panel de XAMPP.</li>
+                  <li>
+                    Elige la base de datos tienda_nueva en la lista de la
+                    izquierda.
+                  </li>
+                  <li>
+                    Entra a la pestaña Importar y selecciona el archivo
+                    descargado.
+                  </li>
+                  <li>Pulsa Importar y espera el mensaje de confirmación.</li>
+                </ol>
+              </article>
+            </section>
+
+            <!-- 4. SISTEMA (solo lectura) -->
+            <section
+              id="seccion-sistema"
+              class="panel-config"
+              aria-labelledby="tituloSistema"
+              hidden
+            >
+              <article class="tarjeta">
+                <h2 id="tituloSistema">Sistema</h2>
+                <dl class="datos">
+                  <div class="dato">
+                    <dt>Versión de la app</dt>
+                    <dd id="sisVersion">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Servidor</dt>
+                    <dd><span id="sisServidor" class="insignia">—</span></dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Base de datos</dt>
+                    <dd><span id="sisBaseDatos" class="insignia">—</span></dd>
+                  </div>
+                  <div class="dato">
+                    <dt>IVA</dt>
+                    <dd id="sisIva">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Moneda</dt>
+                    <dd id="sisMoneda">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Idioma</dt>
+                    <dd id="sisIdioma">—</dd>
+                  </div>
+                  <div class="dato">
+                    <dt>Tema</dt>
+                    <dd id="sisTema">—</dd>
+                  </div>
+                </dl>
+                <p class="nota">
+                  Son valores informativos: por ahora no se pueden cambiar.
+                </p>
+              </article>
+            </section>
+          </div>
+        </div>
+      </main>
     </div>
 
     <div class="overlay-menu" id="overlayMenu"></div>
 
     <script src="../js/api.js"></script>
     <script src="configuracion.js"></script>
-</body>
+  </body>
 </html>
