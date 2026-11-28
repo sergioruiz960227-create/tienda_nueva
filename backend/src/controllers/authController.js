@@ -3,10 +3,8 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
 const { textoValido, opcional, correoValido, fechaValida } = require('../utils/validaciones');
+const { RONDAS_CIFRADO, LONGITUD_MINIMA_CONTRASENA } = require('../utils/constantes');
 
-// Rondas de cifrado de bcrypt: más rondas = más seguro, pero más lento
-const RONDAS_CIFRADO = 10;
-const LONGITUD_MINIMA_CONTRASENA = 6;
 const CAMPOS_OBLIGATORIOS = ['nombres', 'apellidos', 'cedula', 'correo', 'usuario', 'contrasena'];
 
 // Devuelve los campos obligatorios que faltan en el cuerpo de la petición
@@ -23,11 +21,20 @@ function definirRol(req) {
 
 // Guarda el usuario en la base de datos con la contraseña ya cifrada
 async function insertarUsuario(cuerpo, rol, hash) {
-    const sql = 'INSERT INTO usuarios (nombres, apellidos, cedula, fecha_nacimiento, correo, telefono, '
-        + 'usuario, contrasena, rol) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
-    const datos = [cuerpo.nombres.trim(), cuerpo.apellidos.trim(), cuerpo.cedula.trim(),
-        opcional(cuerpo.fecha_nacimiento), cuerpo.correo.trim(), opcional(cuerpo.telefono),
-        cuerpo.usuario.trim(), hash, rol];
+    const sql =
+        'INSERT INTO usuarios (nombres, apellidos, cedula, fecha_nacimiento, correo, telefono, ' +
+        'usuario, contrasena, rol) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
+    const datos = [
+        cuerpo.nombres.trim(),
+        cuerpo.apellidos.trim(),
+        cuerpo.cedula.trim(),
+        opcional(cuerpo.fecha_nacimiento),
+        cuerpo.correo.trim(),
+        opcional(cuerpo.telefono),
+        cuerpo.usuario.trim(),
+        hash,
+        rol,
+    ];
     const [resultado] = await pool.query(sql, datos);
     return resultado.insertId;
 }
@@ -67,6 +74,18 @@ function crearToken(fila) {
     return jwt.sign(datos, process.env.JWT_SECRET, { expiresIn: process.env.JWT_EXPIRES || '8h' });
 }
 
+// Anota el acceso: el anterior pasa a acceso_anterior y el de ahora queda en ultimo_acceso.
+// Si falla (por ejemplo, si aún no se ejecutó 03_configuracion.sql) solo se avisa en el servidor:
+// el inicio de sesión nunca debe fallar por esto.
+async function registrarAcceso(idUsuario) {
+    try {
+        const sql = 'UPDATE usuarios SET acceso_anterior = ultimo_acceso, ultimo_acceso = NOW() WHERE id_usuario = ?';
+        await pool.query(sql, [idUsuario]);
+    } catch (error) {
+        console.error('No se pudo registrar el acceso:', error.message);
+    }
+}
+
 // POST /api/login: valida usuario y contraseña y entrega el token
 async function iniciarSesion(req, res) {
     const { usuario, contrasena } = req.body || {};
@@ -74,8 +93,9 @@ async function iniciarSesion(req, res) {
         return res.status(400).json({ ok: false, mensaje: 'Usuario y contraseña son obligatorios' });
     }
     try {
-        const sql = 'SELECT id_usuario, nombres, apellidos, usuario, contrasena, rol, estado FROM usuarios '
-            + 'WHERE usuario = ?';
+        const sql =
+            'SELECT id_usuario, nombres, apellidos, usuario, contrasena, rol, estado FROM usuarios ' +
+            'WHERE usuario = ?';
         const [filas] = await pool.query(sql, [usuario.trim()]);
         const fila = filas[0];
         // Mismo mensaje si falla el usuario o la contraseña, para no dar pistas
@@ -85,10 +105,17 @@ async function iniciarSesion(req, res) {
         if (fila.estado !== 'Activo') {
             return res.status(403).json({ ok: false, mensaje: 'Usuario inactivo' });
         }
-        const perfil = { id: fila.id_usuario, nombres: fila.nombres, apellidos: fila.apellidos,
-            usuario: fila.usuario, rol: fila.rol };
-        return res.status(200).json({ ok: true, mensaje: 'Autenticación satisfactoria',
-            token: crearToken(fila), usuario: perfil });
+        await registrarAcceso(fila.id_usuario);
+        const perfil = {
+            id: fila.id_usuario,
+            nombres: fila.nombres,
+            apellidos: fila.apellidos,
+            usuario: fila.usuario,
+            rol: fila.rol,
+        };
+        return res
+            .status(200)
+            .json({ ok: true, mensaje: 'Autenticación satisfactoria', token: crearToken(fila), usuario: perfil });
     } catch (error) {
         console.error('Error en el inicio de sesión:', error.message);
         return res.status(500).json({ ok: false, mensaje: 'Error interno del servidor' });
