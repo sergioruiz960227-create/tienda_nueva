@@ -8,14 +8,15 @@ Aprendiz: Sergio Andrés Ruiz Sanabria.
 ## Estado actual
 
 - **Front-end:** 14 pantallas (HTML, CSS y JavaScript).
-- **API (Node.js, Express y MySQL):** autenticación, usuarios, clientes y productos e inventario,
-  ya conectadas con las pantallas de Login, Registro de usuario, Usuarios, Clientes, Registrar Cliente,
-  Inventario, Registrar Producto, Ventas, Registrar Venta, Créditos, Registrar Crédito, Reportes y Dashboard.
-- Los demás módulos se conectan por etapas. Mientras tanto, sus pantallas muestran datos de ejemplo.
+- **API (Node.js, Express y MySQL):** autenticación, usuarios, clientes, productos e inventario, ventas, créditos,
+  reportes, dashboard, configuración y respaldos, ya conectadas con las 14 pantallas del sistema: Login,
+  Registro de usuario, Usuarios, Clientes, Registrar Cliente, Inventario, Registrar Producto, Ventas,
+  Registrar Venta, Créditos, Registrar Crédito, Reportes, Dashboard y Configuración.
 
 ## Tecnologías
 
-Node.js, Express, MySQL / MariaDB (XAMPP), mysql2, bcryptjs, jsonwebtoken y dotenv.
+Node.js, Express, MySQL / MariaDB (XAMPP), mysql2, bcryptjs, jsonwebtoken y dotenv. Las copias de seguridad
+usan `mysqldump`, que viene con XAMPP.
 
 ## Estructura del proyecto
 
@@ -27,10 +28,11 @@ backend/
     controllers/         Lógica de cada módulo
     middlewares/         Verificación del token y del rol
     routes/              Rutas de la API
-    services/            Reglas del negocio que usan transacciones (ventas)
+    services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos)
     utils/               Validaciones, respuestas y transacciones compartidas
+  respaldos/             Copias de seguridad generadas (se crea sola y NO se sube a GitHub)
   .env.example           Plantilla de configuración
-basededatos/             Scripts SQL (estructura y datos iniciales)
+basededatos/             Scripts SQL (estructura, datos iniciales y configuración)
 docs/                    Documentación (modelo conceptual y lógico)
 frontend/                Pantallas del sistema
   js/api.js              Sesión y comunicación con la API
@@ -40,10 +42,13 @@ frontend/                Pantallas del sistema
 
 1. **Requisitos:** Node.js y XAMPP (MySQL).
 2. **Base de datos:** encender MySQL y Apache en XAMPP, abrir phpMyAdmin, ir a **Importar** y cargar,
-   en este orden, `basededatos/01_estructura.sql` y `basededatos/02_datos_iniciales.sql`
-   (el segundo crea los usuarios de prueba y el cliente "Cliente General"; se puede cargar de nuevo sin repetirlos).
+   en este orden, `basededatos/01_estructura.sql`, `basededatos/02_datos_iniciales.sql` y
+   `basededatos/03_configuracion.sql`. El segundo crea los usuarios de prueba y el cliente "Cliente General"; el
+   tercero crea la tabla `configuracion` (datos de la tienda) y las columnas de último acceso de `usuarios`.
+   Los tres se pueden cargar de nuevo sin repetir ni borrar datos.
 3. **Configuración:** dentro de `backend/`, crear un archivo `.env` con el contenido de `.env.example`
-   y reemplazar `JWT_SECRET` por una frase larga y secreta.
+   y reemplazar `JWT_SECRET` por una frase larga y secreta. Para las copias de seguridad, poner en `MYSQLDUMP_PATH`
+   la ruta de `mysqldump.exe` (en XAMPP: `C:\xampp\mysql\bin\mysqldump.exe`).
 4. **Dependencias y arranque** (desde la carpeta `backend/`):
    ```
    npm install
@@ -55,7 +60,7 @@ frontend/                Pantallas del sistema
 ## Usuarios de prueba
 
 | Usuario     | Contraseña    | Rol           |
-|-------------|---------------|---------------|
+| ----------- | ------------- | ------------- |
 | `admin`     | `Admin1234`   | Administrador |
 | `vendedor1` | `Vendedor123` | Vendedor      |
 
@@ -67,43 +72,49 @@ Las respuestas son JSON con el formato `{ "ok": true, "mensaje": "..." }`. Los l
 además `total` y `datos`. Las rutas protegidas exigen el encabezado `Authorization: Bearer <token>`,
 que entrega el login.
 
-| Método | Ruta                              | Descripción                                                  | Acceso                                                   |
-|--------|-----------------------------------|--------------------------------------------------------------|----------------------------------------------------------|
-| GET    | `/api/salud`                      | Comprueba que la API está activa                             | Público                                                  |
-| POST   | `/api/register`                   | Registra un usuario                                          | Público (crea Vendedores); el Administrador elige el rol |
-| POST   | `/api/login`                      | Inicia sesión y entrega el token                             | Público                                                  |
-| GET    | `/api/usuarios`                   | Lista los usuarios                                           | Administrador                                            |
-| GET    | `/api/usuarios/:id`               | Consulta un usuario                                          | Administrador                                            |
-| PUT    | `/api/usuarios/:id`               | Edita un usuario                                             | Administrador                                            |
-| DELETE | `/api/usuarios/:id`               | Elimina un usuario (o lo desactiva si tiene historial)       | Administrador                                            |
-| GET    | `/api/clientes`                   | Lista los clientes (filtros opcionales: `q`, `tipo`, `estado`) | Administrador y Vendedor                               |
-| GET    | `/api/clientes/:id`               | Consulta un cliente                                          | Administrador y Vendedor                                 |
-| POST   | `/api/clientes`                   | Registra un cliente                                          | Administrador y Vendedor                                 |
-| PUT    | `/api/clientes/:id`               | Edita un cliente                                             | Administrador y Vendedor                                 |
-| DELETE | `/api/clientes/:id`               | Elimina un cliente (o lo desactiva si tiene historial)       | Administrador                                            |
-| GET    | `/api/productos`                  | Lista los productos (filtros: `q`, `categoria`, `estado`, `stock=bajo\|agotado`) | Administrador y Vendedor               |
-| GET    | `/api/productos/catalogo`         | Catálogo: productos disponibles con precio y existencias     | Administrador y Vendedor                                 |
-| GET    | `/api/productos/bajo-stock`       | Alerta: productos con existencias iguales o menores al mínimo | Administrador y Vendedor                                |
-| GET    | `/api/productos/:id`              | Detalle de un producto                                       | Administrador y Vendedor                                 |
-| GET    | `/api/productos/:id/movimientos`  | Historial de entradas y salidas de un producto               | Administrador y Vendedor                                 |
-| POST   | `/api/productos`                  | Registra un producto (el stock inicial queda como entrada)   | Administrador y Vendedor                                 |
-| PUT    | `/api/productos/:id`              | Edita un producto (un cambio de stock queda como ajuste manual) | Administrador y Vendedor                              |
-| PATCH  | `/api/productos/:id/surtir`       | Registra la llegada de mercancía (`cantidad`, y opcional `precio_compra`) | Administrador y Vendedor                    |
-| DELETE | `/api/productos/:id`              | Elimina un producto que nunca se ha vendido                  | Administrador                                            |
-| POST   | `/api/ventas`                     | Registra una venta (`id_cliente`, `metodo_pago`, `productos`, y `fecha_limite` si es a crédito) | Administrador y Vendedor |
-| GET    | `/api/ventas`                     | Historial paginado (filtros: `q`, `estado`, `metodo`, `desde`, `hasta`, `pagina`, `limite`) | Administrador y Vendedor |
-| GET    | `/api/ventas/resumen`             | Cifras de las tarjetas: ventas y facturas de hoy y del mes, clientes activos | Administrador y Vendedor |
-| GET    | `/api/ventas/:id`                 | Factura completa, con sus productos                          | Administrador y Vendedor                                 |
-| PATCH  | `/api/ventas/:id/anular`          | Anula una venta y devuelve el stock al inventario            | Administrador                                            |
-| GET    | `/api/creditos`                   | Listado paginado (filtros: `q` por código, cliente o factura, `estado`, `pagina`, `limite`) | Administrador y Vendedor |
-| GET    | `/api/creditos/resumen`           | Cifras de las tarjetas: créditos activos, pendientes, en mora y saldo total | Administrador y Vendedor |
-| GET    | `/api/creditos/:id`               | Detalle del crédito con su historial de abonos               | Administrador y Vendedor                                 |
-| POST   | `/api/creditos`                   | Crea un crédito manual (`id_cliente`, `valor`, `fecha_limite`, `observaciones`) | Administrador                         |
-| PUT    | `/api/creditos/:id`               | Cambia la fecha límite y las observaciones                   | Administrador                                            |
-| DELETE | `/api/creditos/:id`               | Elimina un crédito manual sin abonos                         | Administrador                                            |
-| POST   | `/api/creditos/:id/abonos`        | Registra un abono (`valor`, `metodo_pago`)                   | Administrador y Vendedor                                 |
-| GET    | `/api/reportes`                   | Reporte de un rango de fechas (`desde` y `hasta`, AAAA-MM-DD): cifras, ventas por mes, ventas por categoría y productos más vendidos | Administrador (todas las ventas) y Vendedor (solo las suyas) |
-| GET    | `/api/dashboard`                  | Cifras del Dashboard (ventas de hoy, productos, clientes, stock bajo, agotados) y las 6 ventas más recientes | Administrador (toda la tienda) y Vendedor (solo sus ventas) |
+| Método | Ruta                             | Descripción                                                                                                                          | Acceso                                                       |
+| ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
+| GET    | `/api/salud`                     | Comprueba que la API está activa                                                                                                     | Público                                                      |
+| POST   | `/api/register`                  | Registra un usuario                                                                                                                  | Público (crea Vendedores); el Administrador elige el rol     |
+| POST   | `/api/login`                     | Inicia sesión y entrega el token                                                                                                     | Público                                                      |
+| GET    | `/api/usuarios`                  | Lista los usuarios                                                                                                                   | Administrador                                                |
+| GET    | `/api/usuarios/:id`              | Consulta un usuario                                                                                                                  | Administrador                                                |
+| PUT    | `/api/usuarios/:id`              | Edita un usuario                                                                                                                     | Administrador                                                |
+| DELETE | `/api/usuarios/:id`              | Elimina un usuario (o lo desactiva si tiene historial)                                                                               | Administrador                                                |
+| GET    | `/api/clientes`                  | Lista los clientes (filtros opcionales: `q`, `tipo`, `estado`)                                                                       | Administrador y Vendedor                                     |
+| GET    | `/api/clientes/:id`              | Consulta un cliente                                                                                                                  | Administrador y Vendedor                                     |
+| POST   | `/api/clientes`                  | Registra un cliente                                                                                                                  | Administrador y Vendedor                                     |
+| PUT    | `/api/clientes/:id`              | Edita un cliente                                                                                                                     | Administrador y Vendedor                                     |
+| DELETE | `/api/clientes/:id`              | Elimina un cliente (o lo desactiva si tiene historial)                                                                               | Administrador                                                |
+| GET    | `/api/productos`                 | Lista los productos (filtros: `q`, `categoria`, `estado`, `stock=bajo\|agotado`)                                                     | Administrador y Vendedor                                     |
+| GET    | `/api/productos/catalogo`        | Catálogo: productos disponibles con precio y existencias                                                                             | Administrador y Vendedor                                     |
+| GET    | `/api/productos/bajo-stock`      | Alerta: productos con existencias iguales o menores al mínimo                                                                        | Administrador y Vendedor                                     |
+| GET    | `/api/productos/:id`             | Detalle de un producto                                                                                                               | Administrador y Vendedor                                     |
+| GET    | `/api/productos/:id/movimientos` | Historial de entradas y salidas de un producto                                                                                       | Administrador y Vendedor                                     |
+| POST   | `/api/productos`                 | Registra un producto (el stock inicial queda como entrada)                                                                           | Administrador y Vendedor                                     |
+| PUT    | `/api/productos/:id`             | Edita un producto (un cambio de stock queda como ajuste manual)                                                                      | Administrador y Vendedor                                     |
+| PATCH  | `/api/productos/:id/surtir`      | Registra la llegada de mercancía (`cantidad`, y opcional `precio_compra`)                                                            | Administrador y Vendedor                                     |
+| DELETE | `/api/productos/:id`             | Elimina un producto que nunca se ha vendido                                                                                          | Administrador                                                |
+| POST   | `/api/ventas`                    | Registra una venta (`id_cliente`, `metodo_pago`, `productos`, y `fecha_limite` si es a crédito)                                      | Administrador y Vendedor                                     |
+| GET    | `/api/ventas`                    | Historial paginado (filtros: `q`, `estado`, `metodo`, `desde`, `hasta`, `pagina`, `limite`)                                          | Administrador y Vendedor                                     |
+| GET    | `/api/ventas/resumen`            | Cifras de las tarjetas: ventas y facturas de hoy y del mes, clientes activos                                                         | Administrador y Vendedor                                     |
+| GET    | `/api/ventas/:id`                | Factura completa, con sus productos                                                                                                  | Administrador y Vendedor                                     |
+| PATCH  | `/api/ventas/:id/anular`         | Anula una venta y devuelve el stock al inventario                                                                                    | Administrador                                                |
+| GET    | `/api/creditos`                  | Listado paginado (filtros: `q` por código, cliente o factura, `estado`, `pagina`, `limite`)                                          | Administrador y Vendedor                                     |
+| GET    | `/api/creditos/resumen`          | Cifras de las tarjetas: créditos activos, pendientes, en mora y saldo total                                                          | Administrador y Vendedor                                     |
+| GET    | `/api/creditos/:id`              | Detalle del crédito con su historial de abonos                                                                                       | Administrador y Vendedor                                     |
+| POST   | `/api/creditos`                  | Crea un crédito manual (`id_cliente`, `valor`, `fecha_limite`, `observaciones`)                                                      | Administrador                                                |
+| PUT    | `/api/creditos/:id`              | Cambia la fecha límite y las observaciones                                                                                           | Administrador                                                |
+| DELETE | `/api/creditos/:id`              | Elimina un crédito manual sin abonos                                                                                                 | Administrador                                                |
+| POST   | `/api/creditos/:id/abonos`       | Registra un abono (`valor`, `metodo_pago`)                                                                                           | Administrador y Vendedor                                     |
+| GET    | `/api/reportes`                  | Reporte de un rango de fechas (`desde` y `hasta`, AAAA-MM-DD): cifras, ventas por mes, ventas por categoría y productos más vendidos | Administrador (todas las ventas) y Vendedor (solo las suyas) |
+| GET    | `/api/dashboard`                 | Cifras del Dashboard (ventas de hoy, productos, clientes, stock bajo, agotados) y las 6 ventas más recientes                         | Administrador (toda la tienda) y Vendedor (solo sus ventas)  |
+| GET    | `/api/configuracion`             | Datos de la tienda, de la cuenta del usuario y del sistema; el Administrador recibe además el resumen de respaldos                   | Administrador y Vendedor                                     |
+| PUT    | `/api/configuracion/tienda`      | Guarda los datos de la tienda (`nombre` obligatorio; `nit`, `telefono`, `direccion` y `correo` opcionales)                           | Administrador                                                |
+| POST   | `/api/configuracion/contrasena`  | Cambia la contraseña del usuario con sesión (`actual`, `nueva` y `confirmacion`)                                                     | Administrador y Vendedor                                     |
+| GET    | `/api/respaldos`                 | Estado de las copias, fecha de la última y listado de las 20 más recientes                                                           | Administrador                                                |
+| POST   | `/api/respaldos`                 | Genera una copia de la base de datos con `mysqldump`                                                                                 | Administrador                                                |
+| GET    | `/api/respaldos/:archivo`        | Descarga una copia (el nombre debe ser el de una copia existente)                                                                    | Administrador                                                |
 
 Notas:
 
@@ -149,11 +160,28 @@ Notas:
   "foto" de la base de datos aunque se esté vendiendo en ese momento.
 - Cada abono, creación y eliminación se hace en una transacción que bloquea la cuenta: dos abonos simultáneos al
   mismo crédito, o anular una venta mientras se abona, nunca dejan los saldos descuadrados.
+- Configuración, Mi cuenta: muestra los datos del usuario con sesión y su "último acceso", que es el del inicio
+  de sesión anterior (el login guarda `acceso_anterior` y `ultimo_acceso`; si aún no se ejecutó
+  `03_configuracion.sql`, el login funciona igual pero no registra accesos). Cambiar la contraseña exige la actual,
+  de 6 a 72 caracteres, distinta de la actual y su confirmación. Una contraseña actual incorrecta responde `400` y no
+  `401`, porque la pantalla cierra la sesión ante un `401`. Las sesiones que ya estaban abiertas siguen valiendo
+  hasta que venzan (8 horas).
+- Configuración, Tienda: los datos están en una sola fila (`id = 1`) de la tabla `configuracion`, con quién y cuándo
+  los actualizó. Solo el Administrador los edita; el Vendedor los ve sin poder cambiarlos. El nombre es obligatorio
+  (hasta 100 caracteres); el NIT (hasta 20, solo números, puntos y guion), el teléfono (hasta 20), la dirección
+  (hasta 200) y el correo (hasta 100, con formato válido) son opcionales.
+- Configuración, Sistema: muestra la versión de la app, el estado del servidor y de la base de datos, y valores
+  fijos de solo lectura (IVA 19 %, moneda COP, idioma Español y tema Claro). El Vendedor no ve la sección Respaldos.
+- Respaldos: "Generar copia ahora" ejecuta `mysqldump` sin shell (ruta en `MYSQLDUMP_PATH`; la clave de la base va
+  en la variable de entorno `MYSQL_PWD`, nunca en el comando) y guarda `respaldo_AAAA-MM-DD_HH-mm-ss.sql` en
+  `backend/respaldos/`, carpeta que `.gitignore` excluye porque contiene datos de clientes y contraseñas cifradas.
+  Se escribe primero en un archivo temporal: una copia fallida no deja archivos a medias. Solo se conservan las 20
+  más recientes, hay un máximo de 60 segundos por copia y no se generan dos a la vez (`409`). El listado informa
+  `estado_copias`: "Al día" (la última tiene 7 días o menos), "Desactualizado" o "Sin respaldos". La descarga solo
+  acepta nombres con el formato exacto de una copia.
+- Restaurar una copia se hace a mano, con phpMyAdmin: elegir la base `tienda_nueva`, ir a **Importar** y cargar el
+  archivo `.sql` descargado. Reemplaza los datos actuales, por eso conviene generar una copia nueva antes.
 
 Códigos de estado: `200` correcto, `201` creado, `400` datos inválidos, `401` sin sesión o credenciales
-incorrectas, `403` sin permiso, `404` no encontrado, `409` dato repetido o en uso y `500` error del servidor.
-
-## Pendiente
-
-Configuración. La documentación completa de cada servicio se agregará en
-`docs/` al terminar la API.
+incorrectas, `403` sin permiso, `404` no encontrado, `409` dato repetido, en uso o copia de respaldo en curso
+y `500` error del servidor.
