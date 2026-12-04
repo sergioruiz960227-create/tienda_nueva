@@ -13,10 +13,14 @@ Aprendiz: Sergio Andrés Ruiz Sanabria.
   Registro de usuario, Usuarios, Clientes, Registrar Cliente, Inventario, Registrar Producto, Ventas,
   Registrar Venta, Créditos, Registrar Crédito, Reportes, Dashboard y Configuración.
 
+- **Despliegue:** el sistema está publicado en internet con tres servicios gratuitos (base de datos, backend y
+  front-end). Ver la sección [Despliegue en internet](#despliegue-en-internet).
+
 ## Tecnologías
 
 Node.js, Express, MySQL / MariaDB (XAMPP), mysql2, bcryptjs, jsonwebtoken y dotenv. Las copias de seguridad
-usan `mysqldump`, que viene con XAMPP.
+usan `mysqldump`, que viene con XAMPP. En línea se usan TiDB Cloud (base de datos), Render (backend) y
+Netlify (front-end).
 
 ## Estructura del proyecto
 
@@ -30,12 +34,14 @@ backend/
     routes/              Rutas de la API
     services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos)
     utils/               Validaciones, respuestas y transacciones compartidas
+  scripts/               Utilidades (cargar_estructura_nube.cjs: carga los SQL en la base de datos en la nube)
   respaldos/             Copias de seguridad generadas (se crea sola y NO se sube a GitHub)
   .env.example           Plantilla de configuración
 basededatos/             Scripts SQL (estructura, datos iniciales y configuración)
 docs/                    Documentación (modelo conceptual y lógico)
 frontend/                Pantallas del sistema
   js/api.js              Sesión y comunicación con la API
+netlify.toml             Configuración de Netlify: reenvía /api/* al backend en Render
 ```
 
 ## Instalación y ejecución
@@ -48,7 +54,8 @@ frontend/                Pantallas del sistema
    Los tres se pueden cargar de nuevo sin repetir ni borrar datos.
 3. **Configuración:** dentro de `backend/`, crear un archivo `.env` con el contenido de `.env.example`
    y reemplazar `JWT_SECRET` por una frase larga y secreta. Para las copias de seguridad, poner en `MYSQLDUMP_PATH`
-   la ruta de `mysqldump.exe` (en XAMPP: `C:\xampp\mysql\bin\mysqldump.exe`).
+   la ruta de `mysqldump.exe` (en XAMPP: `C:\xampp\mysql\bin\mysqldump.exe`). `DB_SSL` se deja en `false` con XAMPP y se pone en `true`
+   cuando la base exige conexión segura (como en TiDB Cloud).
 4. **Dependencias y arranque** (desde la carpeta `backend/`):
    ```
    npm install
@@ -56,6 +63,72 @@ frontend/                Pantallas del sistema
    ```
 5. **Abrir el sistema** en `http://localhost:3001`. El mismo servidor entrega las pantallas,
    por lo que no se debe abrir con Live Server.
+
+## Despliegue en internet
+
+El proyecto está publicado con tres servicios gratuitos, uno para cada capa:
+
+| Capa          | Servicio             | Dirección                                                         | Notas                                               |
+| ------------- | -------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| Base de datos | TiDB Cloud           | Instancia `tienda-nueva` (privada, se accede con usuario y clave) | Compatible con MySQL, conexión segura (SSL)         |
+| Backend       | Render (Web Service) | https://tienda-nueva.onrender.com                                 | Plan Free, Node.js y Express                        |
+| Front-end     | Netlify              | https://tienda-nueva-adso.netlify.app/index/index.html            | Reenvía `/api/*` al backend mediante `netlify.toml` |
+
+Código fuente: https://github.com/sergioruiz960227-create/tienda_nueva (rama `main`).
+
+### Cómo se conectan
+
+```
+Navegador -> Netlify (pantallas) -- /api/* --> Render (API Express) -- SSL --> TiDB Cloud (base de datos)
+```
+
+El navegador solo habla con Netlify. Las rutas que empiezan por `/api/` se reenvían a Render, y Render consulta la
+base de datos en TiDB Cloud con conexión segura.
+
+### Variables de entorno en Render
+
+Se configuran en el panel del servicio (**Environment**), nunca en el repositorio. Los valores reales de la base de
+datos los entrega TiDB Cloud en su opción **Connect**.
+
+| Variable      | Valor                                                                      |
+| ------------- | -------------------------------------------------------------------------- |
+| `DB_HOST`     | Servidor que entrega TiDB Cloud                                            |
+| `DB_PORT`     | Puerto que entrega TiDB Cloud (normalmente 4000)                           |
+| `DB_USER`     | Usuario de la base de datos                                                |
+| `DB_PASSWORD` | Contraseña de la base de datos                                             |
+| `DB_NAME`     | `tienda_nueva` (la base que crean los scripts SQL)                         |
+| `DB_SSL`      | `true` (TiDB Cloud exige conexión segura)                                  |
+| `JWT_SECRET`  | Frase larga y secreta para firmar los tokens (distinta a la de desarrollo) |
+
+### Cómo cargar los scripts SQL en la nube
+
+El script `backend/scripts/cargar_estructura_nube.cjs` lee las credenciales de TiDB Cloud de variables de entorno
+(`TIDB_HOST`, `TIDB_PORT`, `TIDB_USER` y `TIDB_PASSWORD`) y no de un archivo, para que nunca queden guardadas en el
+repositorio.
+
+1. Abrir una terminal en la carpeta `backend/` y definir las variables solo para esa sesión (PowerShell):
+   ```
+   $env:TIDB_HOST = "servidor_de_tidb_cloud"
+   $env:TIDB_PORT = "4000"
+   $env:TIDB_USER = "usuario_de_tidb_cloud"
+   $env:TIDB_PASSWORD = "clave_de_tidb_cloud"
+   ```
+   (En Linux o macOS se usa `export TIDB_HOST=...`.) Los valores reales están en la opción **Connect** de TiDB Cloud.
+2. Ejecutar:
+   ```
+   node scripts/cargar_estructura_nube.cjs
+   ```
+3. El script ejecuta uno por uno todos los `.sql` de `basededatos/` (`01_estructura.sql`, `02_datos_iniciales.sql` y
+   `03_configuracion.sql`), que crean la base `tienda_nueva`. Al terminar muestra las tablas y los usuarios creados.
+4. Cerrar la terminal: las variables desaparecen y no queda ninguna clave guardada.
+
+### Limitaciones del plan gratuito
+
+- **Arranque lento:** Render duerme el backend tras 15 minutos sin uso. La primera petición después de ese tiempo
+  puede tardar hasta un minuto en responder mientras el servicio despierta; después funciona con normalidad.
+- **Respaldos:** el módulo de Respaldos depende de `mysqldump` y de guardar archivos en el disco del servidor. En
+  Render no funciona igual que en XAMPP (la herramienta puede no estar disponible y el disco del plan gratuito es
+  temporal), por lo que las copias de seguridad se generan en el entorno local.
 
 ## Usuarios de prueba
 
