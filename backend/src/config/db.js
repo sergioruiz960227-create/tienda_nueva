@@ -2,6 +2,10 @@
 require('dotenv').config();
 const mysql = require('mysql2/promise');
 
+// En la nube (por ejemplo TiDB Cloud) la conexión debe ser segura (SSL/TLS).
+// Se activa con DB_SSL=true en las variables de entorno; en local (XAMPP) no hace falta
+const usarSsl = process.env.DB_SSL === 'true';
+
 // El pool reutiliza conexiones abiertas en lugar de abrir una nueva en cada petición
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
@@ -9,10 +13,11 @@ const pool = mysql.createPool({
     user: process.env.DB_USER,
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
+    ssl: usarSsl ? { minVersion: 'TLSv1.2', rejectUnauthorized: true } : undefined,
     waitForConnections: true,
     connectionLimit: 10,
     decimalNumbers: true, // los valores DECIMAL (precios, totales) llegan como números y no como texto
-    dateStrings: true // las fechas llegan como texto 'AAAA-MM-DD', sin cambios por zona horaria
+    dateStrings: true, // las fechas llegan como texto 'AAAA-MM-DD', sin cambios por zona horaria
 });
 
 // Verifica que la base de datos responda correctamente
