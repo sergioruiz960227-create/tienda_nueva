@@ -1,0 +1,13 @@
+# Configuración de Netlify para el front-end de Tienda Nueva
+
+[build]
+  # Carpeta que se publica: solo contiene HTML, CSS y JS, por eso no hay paso de compilación
+  publish = "frontend"
+
+# Las llamadas a /api se envían al backend publicado en Render.
+# Así el front-end sigue usando la ruta relativa "/api" y no hace falta configurar CORS.
+[[redirects]]
+  from = "/api/*"
+  to = "https://tienda-nueva.onrender.com/api/:splat"
+  status = 200
+  force = true
