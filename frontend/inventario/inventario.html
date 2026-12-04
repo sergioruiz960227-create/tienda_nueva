@@ -1,125 +1,119 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tienda Nueva - Inventario</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="inventario.css" />
-  </head>
-  <body>
-    <div class="container">
-      <!-- MENÚ LATERAL -->
-      <aside class="sidebar">
-        <h2>TIENDA NUEVA</h2>
-        <nav>
-          <a href="#">Dashboard</a>
-          <a href="#" class="menu-activo">Inventario</a>
-          <a href="#">Ventas</a>
-          <a href="#">Clientes</a>
-          <a href="#">Créditos</a>
-          <a href="#">Reportes</a>
-          <a href="#">Usuarios</a>
-          <a href="#">Configuración</a>
-        </nav>
-      </aside>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Tienda Nueva - Inventario</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="inventario.css" />
+    </head>
+    <body>
+        <div class="container">
+            <!-- MENÚ LATERAL -->
+            <aside class="sidebar">
+                <h2>TIENDA NUEVA</h2>
+                <nav>
+                    <a href="#">Dashboard</a>
+                    <a href="#" class="menu-activo">Inventario</a>
+                    <a href="#">Ventas</a>
+                    <a href="#">Clientes</a>
+                    <a href="#">Créditos</a>
+                    <a href="#">Reportes</a>
+                    <a href="#">Usuarios</a>
+                    <a href="#">Configuración</a>
+                </nav>
+            </aside>
 
-      <!-- CONTENIDO PRINCIPAL -->
-      <main class="main-content">
-        <!-- HEADER -->
-        <header class="header">
-          <div class="header-izquierda">
-            <button class="btn-menu" id="btnMenu">☰</button>
-            <h1>Gestión de Inventario</h1>
-          </div>
-          <div class="usuario">
-            <span>Administrador</span>
-            <a href="../index/index.html" id="cerrarSesion">Cerrar Sesión</a>
-          </div>
-        </header>
+            <!-- CONTENIDO PRINCIPAL -->
+            <main class="main-content">
+                <!-- HEADER -->
+                <header class="header">
+                    <div class="header-izquierda">
+                        <button class="btn-menu" id="btnMenu">☰</button>
+                        <h1>Gestión de Inventario</h1>
+                    </div>
+                    <div class="usuario">
+                        <span>Administrador</span>
+                        <a href="../index/index.html" id="cerrarSesion">Cerrar Sesión</a>
+                    </div>
+                </header>
 
-        <!-- TARJETAS ESTADÍSTICAS CORREGIDAS (DISTRIBUIDAS EN DOS COLUMNAS) -->
-        <section class="cards">
-          <div class="card">
-            <div>
-              <p>Total de productos</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">📦</div>
-          </div>
-          <div class="card">
-            <div>
-              <p>Stock bajo</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">⚠️</div>
-          </div>
-          <div class="card">
-            <div>
-              <p>Agotados</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">❌</div>
-          </div>
-          <div class="card">
-            <div>
-              <p>Categorías</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">🗂️</div>
-          </div>
-        </section>
+                <!-- TARJETAS ESTADÍSTICAS CORREGIDAS (DISTRIBUIDAS EN DOS COLUMNAS) -->
+                <section class="cards">
+                    <div class="card">
+                        <div>
+                            <p>Total de productos</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">📦</div>
+                    </div>
+                    <div class="card">
+                        <div>
+                            <p>Stock bajo</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">⚠️</div>
+                    </div>
+                    <div class="card">
+                        <div>
+                            <p>Agotados</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">❌</div>
+                    </div>
+                    <div class="card">
+                        <div>
+                            <p>Categorías</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">🗂️</div>
+                    </div>
+                </section>
 
-        <!-- BARRA DE ACCIONES SUPERIOR -->
-        <section class="top-bar">
-          <div class="buscador-container">
-            <input
-              type="text"
-              id="buscarProducto"
-              placeholder="Buscar producto..."
-            />
-          </div>
-          <button class="btn-registrar" id="btnRegistrarProducto">
-            + Registrar producto
-          </button>
-        </section>
+                <!-- BARRA DE ACCIONES SUPERIOR -->
+                <section class="top-bar">
+                    <div class="buscador-container">
+                        <input type="text" id="buscarProducto" placeholder="Buscar producto..." />
+                    </div>
+                    <button class="btn-registrar" id="btnRegistrarProducto">+ Registrar producto</button>
+                </section>
 
-        <!-- TABLA DE PRODUCTOS -->
-        <section class="tabla-container">
-          <h3>Listado de Productos</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Código</th>
-                <th>Producto</th>
-                <th>Categoría</th>
-                <th>Stock</th>
-                <th>Precio</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-            <tbody id="tablaProductos"></tbody>
-          </table>
+                <!-- TABLA DE PRODUCTOS -->
+                <section class="tabla-container">
+                    <h3>Listado de Productos</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Código</th>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Stock</th>
+                                <th>Precio</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaProductos"></tbody>
+                    </table>
 
-          <!-- PAGINACIÓN -->
-          <div class="paginacion">
-            <button class="btn-pag">&larr; Anterior</button>
-            <span>Página 1 de 5</span>
-            <button class="btn-pag">Siguiente &rarr;</button>
-          </div>
-        </section>
-      </main>
-    </div>
+                    <!-- PAGINACIÓN -->
+                    <div class="paginacion">
+                        <button class="btn-pag">&larr; Anterior</button>
+                        <span>Página 1 de 5</span>
+                        <button class="btn-pag">Siguiente &rarr;</button>
+                    </div>
+                </section>
+            </main>
+        </div>
 
-    <div class="overlay-menu" id="overlayMenu"></div>
+        <div class="overlay-menu" id="overlayMenu"></div>
 
-    <script src="../js/api.js"></script>
-    <script src="inventario.js"></script>
-  </body>
+        <script src="../js/api.js"></script>
+        <script src="inventario.js"></script>
+    </body>
 </html>

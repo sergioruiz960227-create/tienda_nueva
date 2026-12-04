@@ -1,153 +1,141 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Tienda Nueva - Reportes</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="reportes.css" />
-  </head>
-  <body>
-    <div class="container">
-      <!-- MENÚ LATERAL -->
-      <aside class="sidebar">
-        <h2>TIENDA NUEVA</h2>
-        <nav>
-          <a href="../dashboard/dashboard.html">Dashboard</a>
-          <a href="../inventario/inventario.html">Inventario</a>
-          <a href="../ventas/ventas.html">Ventas</a>
-          <a href="../clientes/clientes.html">Clientes</a>
-          <a href="../creditos/creditos.html">Créditos</a>
-          <a href="#" class="menu-activo">Reportes</a>
-          <a href="#">Usuarios</a>
-          <a href="#">Configuración</a>
-        </nav>
-      </aside>
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Tienda Nueva - Reportes</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="reportes.css" />
+    </head>
+    <body>
+        <div class="container">
+            <!-- MENÚ LATERAL -->
+            <aside class="sidebar">
+                <h2>TIENDA NUEVA</h2>
+                <nav>
+                    <a href="../dashboard/dashboard.html">Dashboard</a>
+                    <a href="../inventario/inventario.html">Inventario</a>
+                    <a href="../ventas/ventas.html">Ventas</a>
+                    <a href="../clientes/clientes.html">Clientes</a>
+                    <a href="../creditos/creditos.html">Créditos</a>
+                    <a href="#" class="menu-activo">Reportes</a>
+                    <a href="#">Usuarios</a>
+                    <a href="#">Configuración</a>
+                </nav>
+            </aside>
 
-      <!-- CONTENIDO PRINCIPAL -->
-      <main class="main-content">
-        <!-- HEADER -->
-        <header class="header">
-          <div class="header-izquierda">
-            <button class="btn-menu" id="btnMenu">☰</button>
-            <h1>Reportes</h1>
-          </div>
-          <div class="usuario">
-            <span>Administrador</span>
-            <a href="../index/index.html" id="cerrarSesion">Cerrar Sesión</a>
-          </div>
-        </header>
+            <!-- CONTENIDO PRINCIPAL -->
+            <main class="main-content">
+                <!-- HEADER -->
+                <header class="header">
+                    <div class="header-izquierda">
+                        <button class="btn-menu" id="btnMenu">☰</button>
+                        <h1>Reportes</h1>
+                    </div>
+                    <div class="usuario">
+                        <span>Administrador</span>
+                        <a href="../index/index.html" id="cerrarSesion">Cerrar Sesión</a>
+                    </div>
+                </header>
 
-        <!-- FILTROS DE FECHA SUPERIORES INTERACTIVOS -->
-        <section class="barra-filtros">
-          <div class="contenedor-fechas">
-            <div class="campo-fecha">
-              <label>Desde</label>
-              <!-- Tipo cambiado a 'date' y removido el readonly -->
-              <input
-                type="date"
-                id="fechaDesde"
-                value="2026-06-01"
-                class="input-fecha"
-              />
-            </div>
-            <div class="campo-fecha">
-              <label>Hasta</label>
-              <!-- Tipo cambiado a 'date' y removido el readonly -->
-              <input
-                type="date"
-                id="fechaHasta"
-                value="2026-06-30"
-                class="input-fecha"
-              />
-            </div>
-          </div>
-          <button id="btnGenerarReporte" class="btn-generar">
-            ⚡ Generar Reporte
-          </button>
+                <!-- FILTROS DE FECHA SUPERIORES INTERACTIVOS -->
+                <section class="barra-filtros">
+                    <div class="contenedor-fechas">
+                        <div class="campo-fecha">
+                            <label>Desde</label>
+                            <!-- Tipo cambiado a 'date' y removido el readonly -->
+                            <input type="date" id="fechaDesde" value="2026-06-01" class="input-fecha" />
+                        </div>
+                        <div class="campo-fecha">
+                            <label>Hasta</label>
+                            <!-- Tipo cambiado a 'date' y removido el readonly -->
+                            <input type="date" id="fechaHasta" value="2026-06-30" class="input-fecha" />
+                        </div>
+                    </div>
+                    <button id="btnGenerarReporte" class="btn-generar">⚡ Generar Reporte</button>
 
-          <p class="aviso-alcance" id="avisoAlcance"></p>
-        </section>
+                    <p class="aviso-alcance" id="avisoAlcance"></p>
+                </section>
 
-        <!-- TARJETAS ESTADÍSTICAS (DOS COLUMNAS) -->
-        <section class="cards">
-          <div class="card">
-            <div>
-              <p>Ventas Totales (con IVA)</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">$</div>
-          </div>
-          <div class="card">
-            <div>
-              <p>Productos Vendidos</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">📦</div>
-          </div>
-          <div class="card">
-            <div>
-              <p>Clientes Atendidos</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">👤</div>
-          </div>
-          <div class="card">
-            <div>
-              <p>Créditos Activos (hoy)</p>
-              <h2>—</h2>
-            </div>
-            <div class="icono-card">💳</div>
-          </div>
-        </section>
+                <!-- TARJETAS ESTADÍSTICAS (DOS COLUMNAS) -->
+                <section class="cards">
+                    <div class="card">
+                        <div>
+                            <p>Ventas Totales (con IVA)</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">$</div>
+                    </div>
+                    <div class="card">
+                        <div>
+                            <p>Productos Vendidos</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">📦</div>
+                    </div>
+                    <div class="card">
+                        <div>
+                            <p>Clientes Atendidos</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">👤</div>
+                    </div>
+                    <div class="card">
+                        <div>
+                            <p>Créditos Activos (hoy)</p>
+                            <h2>—</h2>
+                        </div>
+                        <div class="icono-card">💳</div>
+                    </div>
+                </section>
 
-        <!-- SECCIÓN DE GRÁFICAS SIMULADAS -->
-        <section class="contenedor-graficas">
-          <!-- Gráfica 1: Ventas Mes -->
-          <div class="panel-grafica">
-            <h3>Ventas Mes</h3>
-            <div class="grafica-barras" id="graficaMeses">
-              <!-- Las barras se crean con reportes.js -->
-            </div>
-          </div>
+                <!-- SECCIÓN DE GRÁFICAS SIMULADAS -->
+                <section class="contenedor-graficas">
+                    <!-- Gráfica 1: Ventas Mes -->
+                    <div class="panel-grafica">
+                        <h3>Ventas Mes</h3>
+                        <div class="grafica-barras" id="graficaMeses">
+                            <!-- Las barras se crean con reportes.js -->
+                        </div>
+                    </div>
 
-          <!-- Gráfica 2: Ventas por Categoría -->
-          <div class="panel-grafica">
-            <h3>Ventas por Categoría</h3>
-            <div class="grafica-lineas" id="graficaCategorias">
-              <!-- Las categorías se crean con reportes.js -->
-            </div>
-          </div>
-        </section>
+                    <!-- Gráfica 2: Ventas por Categoría -->
+                    <div class="panel-grafica">
+                        <h3>Ventas por Categoría</h3>
+                        <div class="grafica-lineas" id="graficaCategorias">
+                            <!-- Las categorías se crean con reportes.js -->
+                        </div>
+                    </div>
+                </section>
 
-        <!-- TABLA DE PRODUCTOS MÁS VENDIDOS -->
-        <section class="tabla-container">
-          <h3>Productos Más Vendidos</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Producto</th>
-                <th>Categoría</th>
-                <th>Cantidad</th>
-                <th>Ingresos (sin IVA)</th>
-              </tr>
-            </thead>
-            <tbody id="tablaProductos">
-              <!-- Los productos se cargan desde la API (reportes.js) -->
-            </tbody>
-          </table>
-        </section>
-      </main>
-    </div>
+                <!-- TABLA DE PRODUCTOS MÁS VENDIDOS -->
+                <section class="tabla-container">
+                    <h3>Productos Más Vendidos</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Producto</th>
+                                <th>Categoría</th>
+                                <th>Cantidad</th>
+                                <th>Ingresos (sin IVA)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaProductos">
+                            <!-- Los productos se cargan desde la API (reportes.js) -->
+                        </tbody>
+                    </table>
+                </section>
+            </main>
+        </div>
 
-    <div class="overlay-menu" id="overlayMenu"></div>
+        <div class="overlay-menu" id="overlayMenu"></div>
 
-    <script src="../js/api.js"></script>
-    <script src="reportes.js"></script>
-  </body>
+        <script src="../js/api.js"></script>
+        <script src="reportes.js"></script>
+    </body>
 </html>

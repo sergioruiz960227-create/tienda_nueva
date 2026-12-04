@@ -1,186 +1,176 @@
 <!doctype html>
 <html lang="es">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <title>Tienda Nueva - Gestión de Ventas</title>
+        <title>Tienda Nueva - Gestión de Ventas</title>
 
-    <!-- Fuente Poppins -->
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
+        <!-- Fuente Poppins -->
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap"
+            rel="stylesheet"
+        />
 
-    <!-- Hoja de estilos -->
-    <link rel="stylesheet" href="ventas.css" />
-  </head>
+        <!-- Hoja de estilos -->
+        <link rel="stylesheet" href="ventas.css" />
+    </head>
 
-  <body>
-    <div class="container">
-      <!-- =========================
+    <body>
+        <div class="container">
+            <!-- =========================
              MENÚ LATERAL
         ========================== -->
-      <aside class="sidebar">
-        <h2>TIENDA NUEVA</h2>
+            <aside class="sidebar">
+                <h2>TIENDA NUEVA</h2>
 
-        <nav>
-          <a href="#">Dashboard</a>
-          <a href="#">Inventario</a>
+                <nav>
+                    <a href="#">Dashboard</a>
+                    <a href="#">Inventario</a>
 
-          <a href="#" class="menu-activo"> Ventas </a>
+                    <a href="#" class="menu-activo"> Ventas </a>
 
-          <a href="#">Clientes</a>
-          <a href="#">Créditos</a>
-          <a href="#">Reportes</a>
-          <a href="#">Usuarios</a>
-          <a href="#">Configuración</a>
-        </nav>
-      </aside>
+                    <a href="#">Clientes</a>
+                    <a href="#">Créditos</a>
+                    <a href="#">Reportes</a>
+                    <a href="#">Usuarios</a>
+                    <a href="#">Configuración</a>
+                </nav>
+            </aside>
 
-      <!-- =========================
+            <!-- =========================
              CONTENIDO PRINCIPAL
         ========================== -->
-      <main class="main-content">
-        <!-- =========================
+            <main class="main-content">
+                <!-- =========================
                  HEADER
             ========================== -->
-        <header class="header">
-          <div class="header-izquierda">
-            <button class="btn-menu" id="btnMenu">☰</button>
-            <h1>Gestión de Ventas</h1>
-          </div>
+                <header class="header">
+                    <div class="header-izquierda">
+                        <button class="btn-menu" id="btnMenu">☰</button>
+                        <h1>Gestión de Ventas</h1>
+                    </div>
 
-          <div class="usuario">
-            <span>Administrador</span>
+                    <div class="usuario">
+                        <span>Administrador</span>
 
-            <a href="../index/index.html" id="cerrarSesion"> Cerrar Sesión </a>
-          </div>
-        </header>
+                        <a href="../index/index.html" id="cerrarSesion"> Cerrar Sesión </a>
+                    </div>
+                </header>
 
-        <!-- =========================
+                <!-- =========================
                  BARRA SUPERIOR
             ========================== -->
-        <!-- =========================
+                <!-- =========================
                  TARJETAS ESTADÍSTICAS
                  2 COLUMNAS × 2 FILAS
             ========================== -->
-        <section class="cards">
-          <!-- Ventas Hoy -->
-          <div class="card">
-            <div>
-              <p>Ventas Hoy</p>
+                <section class="cards">
+                    <!-- Ventas Hoy -->
+                    <div class="card">
+                        <div>
+                            <p>Ventas Hoy</p>
 
-              <h2>—</h2>
-            </div>
+                            <h2>—</h2>
+                        </div>
 
-            <div class="icono-card">$</div>
-          </div>
+                        <div class="icono-card">$</div>
+                    </div>
 
-          <!-- Facturas -->
-          <div class="card">
-            <div>
-              <p>Facturas Hoy</p>
+                    <!-- Facturas -->
+                    <div class="card">
+                        <div>
+                            <p>Facturas Hoy</p>
 
-              <h2>—</h2>
-            </div>
+                            <h2>—</h2>
+                        </div>
 
-            <div class="icono-card">🧾</div>
-          </div>
+                        <div class="icono-card">🧾</div>
+                    </div>
 
-          <!-- Ventas Mes -->
-          <div class="card">
-            <div>
-              <p>Ventas Mes</p>
+                    <!-- Ventas Mes -->
+                    <div class="card">
+                        <div>
+                            <p>Ventas Mes</p>
 
-              <h2>—</h2>
-            </div>
+                            <h2>—</h2>
+                        </div>
 
-            <div class="icono-card">📈</div>
-          </div>
+                        <div class="icono-card">📈</div>
+                    </div>
 
-          <!-- Clientes -->
-          <div class="card">
-            <div>
-              <p>Clientes Activos</p>
+                    <!-- Clientes -->
+                    <div class="card">
+                        <div>
+                            <p>Clientes Activos</p>
 
-              <h2>—</h2>
-            </div>
+                            <h2>—</h2>
+                        </div>
 
-            <div class="icono-card">👤</div>
-          </div>
-        </section>
+                        <div class="icono-card">👤</div>
+                    </div>
+                </section>
 
-        <section class="barra-superior">
-          <div class="buscador-container">
-            <input
-              type="text"
-              id="buscarVenta"
-              placeholder="🔍 Buscar Factura o Cliente..."
-            />
-          </div>
+                <section class="barra-superior">
+                    <div class="buscador-container">
+                        <input type="text" id="buscarVenta" placeholder="🔍 Buscar Factura o Cliente..." />
+                    </div>
 
-          <button id="btnNuevaVenta" class="btn-nueva-venta" type="button">
-            + Nueva Venta
-          </button>
-        </section>
+                    <button id="btnNuevaVenta" class="btn-nueva-venta" type="button">+ Nueva Venta</button>
+                </section>
 
-        <!-- =========================
+                <!-- =========================
                  TABLA / HISTORIAL
             ========================== -->
-        <section class="tabla-container">
-          <h3>Historial de Ventas</h3>
+                <section class="tabla-container">
+                    <h3>Historial de Ventas</h3>
 
-          <table>
-            <thead>
-              <tr>
-                <th>Factura</th>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Factura</th>
 
-                <th>Cliente</th>
+                                <th>Cliente</th>
 
-                <th id="encabezadoVendedor">Vendedor</th>
+                                <th id="encabezadoVendedor">Vendedor</th>
 
-                <th>Fecha</th>
+                                <th>Fecha</th>
 
-                <th>Total</th>
+                                <th>Total</th>
 
-                <th>Método de Pago</th>
+                                <th>Método de Pago</th>
 
-                <th>Estado</th>
+                                <th>Estado</th>
 
-                <th>Acciones</th>
-              </tr>
-            </thead>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
 
-            <tbody>
-              <!-- Las ventas se cargan desde la API (ventas.js) -->
-            </tbody>
-          </table>
+                        <tbody>
+                            <!-- Las ventas se cargan desde la API (ventas.js) -->
+                        </tbody>
+                    </table>
 
-          <!-- =========================
+                    <!-- =========================
                      PAGINACIÓN
                 ========================== -->
-          <div class="paginacion">
-            <button class="btn-pag" id="btnAnterior" type="button">
-              &larr; Anterior
-            </button>
+                    <div class="paginacion">
+                        <button class="btn-pag" id="btnAnterior" type="button">&larr; Anterior</button>
 
-            <span id="textoPagina"> Página 1 de 1 </span>
+                        <span id="textoPagina"> Página 1 de 1 </span>
 
-            <button class="btn-pag" id="btnSiguiente" type="button">
-              Siguiente &rarr;
-            </button>
-          </div>
-        </section>
-      </main>
-    </div>
+                        <button class="btn-pag" id="btnSiguiente" type="button">Siguiente &rarr;</button>
+                    </div>
+                </section>
+            </main>
+        </div>
 
-    <div class="overlay-menu" id="overlayMenu"></div>
+        <div class="overlay-menu" id="overlayMenu"></div>
 
-    <!-- JavaScript -->
-    <script src="../js/api.js"></script>
-    <script src="ventas.js"></script>
-  </body>
+        <!-- JavaScript -->
+        <script src="../js/api.js"></script>
+        <script src="ventas.js"></script>
+    </body>
 </html>
