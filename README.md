@@ -64,6 +64,32 @@ netlify.toml             Configuración de Netlify: reenvía /api/* al backend e
 5. **Abrir el sistema** en `http://localhost:3001`. El mismo servidor entrega las pantallas,
    por lo que no se debe abrir con Live Server.
 
+   ## Pruebas automáticas
+
+El backend usa [Jest](https://jestjs.io/) para las pruebas unitarias. Revisan las reglas del negocio sin abrir el
+servidor ni conectarse a la base de datos, por eso no necesitan `.env` ni XAMPP y no tocan los datos del sistema.
+
+Desde la carpeta `backend/`:
+
+```
+npm test               # ejecuta todas las pruebas
+npm run test:cobertura # además muestra qué porcentaje del código revisan
+```
+
+| Archivo de prueba (`backend/tests/`) | Qué verifica                                                                                   |
+| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
+| `validaciones.test.js`               | Texto, correo, id y fecha válidos; los casos vacíos y los formatos incorrectos                 |
+| `auth.test.js`                       | Token JWT inválido o vencido, usuario Activo y rol leídos de la base, permiso de Administrador |
+| `ventasServicio.test.js`             | Precio tomado de la base, validación de stock, IVA del 19 % y redondeo                         |
+| `creditosServicio.test.js`           | Abonos: saldo parcial, crédito Pagado, abono mayor al saldo y crédito inexistente              |
+
+Las pruebas de `auth`, `ventasServicio` y `creditosServicio` simulan la base de datos (`jest.mock`),
+de modo que solo se comprueba la lógica. Las consultas SQL, los controladores y el front-end se verifican con las
+pruebas de integración (Postman) y con los casos manuales de la evidencia GA9.
+
+La configuración está en `backend/jest.config.js`. El informe de cobertura se guarda en `backend/coverage/`, que
+`.gitignore` excluye porque se genera de nuevo en cada ejecución.
+
 ## Despliegue en internet
 
 El proyecto está publicado con tres servicios gratuitos, uno para cada capa:
