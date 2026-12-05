@@ -30,7 +30,7 @@ backend/
   src/
     config/db.js         Conexión a MySQL (pool de conexiones)
     controllers/         Lógica de cada módulo
-    middlewares/         Verificación del token y del rol
+    middlewares/         Verificación de la sesión (token + usuario activo en la base de datos) y del rol
     routes/              Rutas de la API
     services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos)
     utils/               Validaciones, respuestas y transacciones compartidas
@@ -143,7 +143,8 @@ Son credenciales de demostración; en un entorno real se deben cambiar.
 
 Las respuestas son JSON con el formato `{ "ok": true, "mensaje": "..." }`. Los listados devuelven
 además `total` y `datos`. Las rutas protegidas exigen el encabezado `Authorization: Bearer <token>`,
-que entrega el login.
+que entrega el login. En cada petición protegida el servidor comprueba en la base de datos que el usuario
+siga `Activo` (ver la nota **Sesión** más abajo).
 
 | Método | Ruta                             | Descripción                                                                                                                          | Acceso                                                       |
 | ------ | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------ |
@@ -233,6 +234,13 @@ Notas:
   "foto" de la base de datos aunque se esté vendiendo en ese momento.
 - Cada abono, creación y eliminación se hace en una transacción que bloquea la cuenta: dos abonos simultáneos al
   mismo crédito, o anular una venta mientras se abona, nunca dejan los saldos descuadrados.
+- Sesión: el token solo identifica al usuario. En cada petición protegida el servidor consulta la base de datos
+  y comprueba que el usuario exista y esté `Activo`; el rol que se aplica es el actual de la base, no el que
+  traía el token. Por eso desactivar, eliminar o cambiar de rol a un usuario surte efecto de inmediato (antes
+  su sesión seguía valiendo hasta 8 horas). Si ya no puede entrar, el servidor responde `401` y la pantalla
+  cierra la sesión; si se vuelve a activar, la sesión que tenía abierta sigue valiendo. El registro público
+  hace la misma comprobación: el token de un usuario inactivo no permite crear Administradores. Cada petición
+  agrega una consulta a la base, un costo pequeño que en línea depende de la distancia entre Render y TiDB.
 - Configuración, Mi cuenta: muestra los datos del usuario con sesión y su "último acceso", que es el del inicio
   de sesión anterior (el login guarda `acceso_anterior` y `ultimo_acceso`; si aún no se ejecutó
   `03_configuracion.sql`, el login funciona igual pero no registra accesos). Cambiar la contraseña exige la actual,
@@ -255,6 +263,6 @@ Notas:
 - Restaurar una copia se hace a mano, con phpMyAdmin: elegir la base `tienda_nueva`, ir a **Importar** y cargar el
   archivo `.sql` descargado. Reemplaza los datos actuales, por eso conviene generar una copia nueva antes.
 
-Códigos de estado: `200` correcto, `201` creado, `400` datos inválidos, `401` sin sesión o credenciales
-incorrectas, `403` sin permiso, `404` no encontrado, `409` dato repetido, en uso o copia de respaldo en curso
-y `500` error del servidor.
+Códigos de estado: `200` correcto, `201` creado, `400` datos inválidos, `401` sin sesión, credenciales
+incorrectas o usuario inactivo o eliminado, `403` sin permiso, `404` no encontrado, `409` dato repetido,
+en uso o copia de respaldo en curso y `500` error del servidor.
