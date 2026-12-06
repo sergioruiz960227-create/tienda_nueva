@@ -78,7 +78,10 @@ describe('registrarAbono', () => {
         const promesa = registrarAbono(ID_CUENTA, { valor: 30001, metodoPago: 'Efectivo' }, ID_USUARIO);
 
         await expect(promesa).rejects.toBeInstanceOf(ErrorNegocio);
-        await expect(promesa).rejects.toMatchObject({ estado: 409 });
+        await expect(promesa).rejects.toMatchObject({
+            estado: 409,
+            message: 'El abono ($30001) supera el saldo pendiente del crédito ($30000)',
+        });
         // Solo se hizo la consulta de la cuenta: no hubo INSERT ni UPDATE
         expect(conexion.query).toHaveBeenCalledTimes(1);
     });
