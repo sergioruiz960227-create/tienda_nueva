@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -77,13 +76,20 @@ document.addEventListener("DOMContentLoaded", function () {
     const cuerpoTabla = document.querySelector("tbody");
     const tarjetas = document.querySelectorAll(".cards .card h2");
     const buscador = document.getElementById("buscarProducto");
+    const btnAnterior = document.getElementById("btnAnterior");
+    const btnSiguiente = document.getElementById("btnSiguiente");
+    const textoPagina = document.getElementById("textoPagina");
+
+    const PRODUCTOS_POR_PAGINA = 10;
+    let todosLosProductos = [];
+    let paginaActual = 1;
 
     // Solo el Administrador puede eliminar productos
     const sesion = leerSesion();
     const esAdmin = Boolean(sesion) && sesion.usuario.rol === "Administrador";
 
     // Etiqueta y estilo según el estado del stock
-    const ESTILOS_ESTADO = { "Disponible": "disponible", "Stock bajo": "stock-bajo", "Agotado": "agotado" };
+    const ESTILOS_ESTADO = { Disponible: "disponible", "Stock bajo": "stock-bajo", Agotado: "agotado" };
 
     function codigoProducto(id) {
         return "P" + String(id).padStart(3, "0");
@@ -124,7 +130,7 @@ document.addEventListener("DOMContentLoaded", function () {
         acciones.appendChild(crearBoton("btn-editar", "Editar producto", "📝", () => editarProducto(producto)));
         if (esAdmin) {
             acciones.appendChild(
-                crearBoton("btn-eliminar", "Eliminar producto", "🗑️", () => eliminarProducto(producto))
+                crearBoton("btn-eliminar", "Eliminar producto", "🗑️", () => eliminarProducto(producto)),
             );
         }
 
@@ -136,7 +142,7 @@ document.addEventListener("DOMContentLoaded", function () {
             crearCelda(producto.stock_actual),
             crearCelda(formatearPrecio(producto.precio_venta)),
             crearCeldaEstado(producto.estado_stock),
-            acciones
+            acciones,
         );
         return fila;
     }
@@ -158,24 +164,42 @@ document.addEventListener("DOMContentLoaded", function () {
             productos.length,
             cantidad("Stock bajo"),
             cantidad("Agotado"),
-            new Set(productos.map((p) => p.categoria)).size
+            new Set(productos.map((p) => p.categoria)).size,
         ];
         tarjetas.forEach((tarjeta, i) => {
             tarjeta.textContent = valores[i];
         });
     }
 
-    // Aplica el texto del buscador a las filas que están en pantalla
-    function filtrar() {
+    // Productos que coinciden con el buscador (código, nombre y categoría)
+    function productosFiltrados() {
         const termino = buscador ? buscador.value.toLowerCase().trim() : "";
 
-        Array.from(cuerpoTabla.rows).forEach((fila) => {
-            if (fila.cells.length < 5) {
-                return;
-            }
-            const texto = [0, 1, 2].map((i) => fila.cells[i].textContent.toLowerCase()).join(" ");
-            fila.style.display = texto.includes(termino) ? "" : "none";
+        return todosLosProductos.filter((producto) => {
+            const texto = [codigoProducto(producto.id_producto), producto.nombre, producto.categoria]
+                .join(" ")
+                .toLowerCase();
+            return texto.includes(termino);
         });
+    }
+
+    // Dibuja la página actual de la lista (ya filtrada) y actualiza "Página X de Y" y los botones
+    function mostrarPagina() {
+        const resultado = paginar(productosFiltrados(), paginaActual, PRODUCTOS_POR_PAGINA);
+        paginaActual = resultado.pagina;
+
+        if (resultado.total === 0) {
+            const sinProductos = todosLosProductos.length === 0;
+            mostrarMensajeTabla(
+                sinProductos ? "No hay productos registrados." : "Ningún producto coincide con la búsqueda.",
+            );
+        } else {
+            cuerpoTabla.replaceChildren(...resultado.elementos.map(crearFila));
+        }
+
+        textoPagina.textContent = "Página " + paginaActual + " de " + resultado.totalPaginas;
+        btnAnterior.disabled = paginaActual <= 1;
+        btnSiguiente.disabled = paginaActual >= resultado.totalPaginas;
     }
 
     async function cargarProductos() {
@@ -186,13 +210,9 @@ document.addEventListener("DOMContentLoaded", function () {
             mostrarMensajeTabla(respuesta.mensaje || "No se pudieron cargar los productos.");
             return;
         }
-        if (respuesta.datos.length === 0) {
-            mostrarMensajeTabla("No hay productos registrados.");
-        } else {
-            cuerpoTabla.replaceChildren(...respuesta.datos.map(crearFila));
-        }
-        actualizarTarjetas(respuesta.datos);
-        filtrar();
+        todosLosProductos = respuesta.datos;
+        actualizarTarjetas(todosLosProductos);
+        mostrarPagina();
     }
 
     // 5. ACCIONES DE LA TABLA
@@ -231,10 +251,24 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // 6. BUSCADOR EN TIEMPO REAL (código, producto y categoría)
+    // 6. BUSCADOR EN TIEMPO REAL (código, producto y categoría); al buscar se vuelve a la primera página
     if (buscador) {
-        buscador.addEventListener("input", filtrar);
+        buscador.addEventListener("input", function () {
+            paginaActual = 1;
+            mostrarPagina();
+        });
     }
+
+    // 7. BOTONES DE PAGINACIÓN
+    btnAnterior.addEventListener("click", function () {
+        paginaActual--;
+        mostrarPagina();
+    });
+
+    btnSiguiente.addEventListener("click", function () {
+        paginaActual++;
+        mostrarPagina();
+    });
 
     cargarProductos();
 });

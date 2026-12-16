@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -74,6 +73,8 @@ document.addEventListener("DOMContentLoaded", function () {
     const cuerpoTabla = document.querySelector("tbody");
     const tarjetas = document.querySelectorAll(".cards .card h2");
     const buscador = document.getElementById("buscarUsuario");
+    const contadorUsuarios = document.getElementById("contadorUsuarios");
+    let totalUsuarios = 0;
 
     function codigoUsuario(id) {
         return "US" + String(id).padStart(3, "0");
@@ -109,7 +110,7 @@ document.addEventListener("DOMContentLoaded", function () {
         acciones.className = "acciones-celda";
         acciones.append(
             crearBoton("btn-editar", "Editar Usuario", "✏️", () => editarUsuario(usuario)),
-            crearBoton("btn-eliminar", "Eliminar Usuario", "🗑️", () => eliminarUsuario(usuario, nombreCompleto))
+            crearBoton("btn-eliminar", "Eliminar Usuario", "🗑️", () => eliminarUsuario(usuario, nombreCompleto)),
         );
 
         const fila = document.createElement("tr");
@@ -120,7 +121,7 @@ document.addEventListener("DOMContentLoaded", function () {
             crearCelda(usuario.usuario),
             crearCelda(usuario.rol),
             crearCeldaEstado(usuario.estado),
-            acciones
+            acciones,
         );
         return fila;
     }
@@ -142,16 +143,17 @@ document.addEventListener("DOMContentLoaded", function () {
             usuarios.length,
             cantidad((u) => u.rol === "Administrador"),
             cantidad((u) => u.rol === "Vendedor"),
-            cantidad((u) => u.estado === "Inactivo")
+            cantidad((u) => u.estado === "Inactivo"),
         ];
         tarjetas.forEach((tarjeta, i) => {
             tarjeta.textContent = valores[i];
         });
     }
 
-    // Aplica el texto del buscador a las filas que están en pantalla
+    // Aplica el texto del buscador a las filas que están en pantalla y actualiza el contador del pie de la tabla
     function filtrar() {
         const termino = buscador ? buscador.value.toLowerCase().trim() : "";
+        let visibles = 0;
 
         Array.from(cuerpoTabla.rows).forEach((fila) => {
             if (fila.cells.length < 5) {
@@ -162,7 +164,12 @@ document.addEventListener("DOMContentLoaded", function () {
             const usuarioText = fila.cells[3].textContent.toLowerCase();
             const coincide = codigo.includes(termino) || nombre.includes(termino) || usuarioText.includes(termino);
             fila.style.display = coincide ? "" : "none";
+            if (coincide) {
+                visibles++;
+            }
         });
+
+        contadorUsuarios.textContent = "Mostrando " + visibles + " de " + totalUsuarios + " Usuarios";
     }
 
     async function cargarUsuarios() {
@@ -178,6 +185,7 @@ document.addEventListener("DOMContentLoaded", function () {
         } else {
             cuerpoTabla.replaceChildren(...respuesta.datos.map(crearFila));
         }
+        totalUsuarios = respuesta.datos.length;
         actualizarTarjetas(respuesta.datos);
         filtrar();
     }

@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -75,6 +74,13 @@ document.addEventListener("DOMContentLoaded", function () {
     const cuerpoTabla = document.querySelector("tbody");
     const tarjetas = document.querySelectorAll(".cards .card h2");
     const buscador = document.getElementById("buscarCliente");
+    const btnAnterior = document.getElementById("btnAnterior");
+    const btnSiguiente = document.getElementById("btnSiguiente");
+    const textoPagina = document.getElementById("textoPagina");
+
+    const CLIENTES_POR_PAGINA = 10;
+    let todosLosClientes = [];
+    let paginaActual = 1;
 
     // Solo el Administrador puede eliminar clientes
     const sesion = leerSesion();
@@ -130,9 +136,7 @@ document.addEventListener("DOMContentLoaded", function () {
         acciones.className = "acciones-celda";
         acciones.appendChild(crearBoton("btn-editar", "Editar Cliente", "✏️", () => editarCliente(cliente)));
         if (esAdmin) {
-            acciones.appendChild(
-                crearBoton("btn-eliminar", "Eliminar Cliente", "🗑️", () => eliminarCliente(cliente))
-            );
+            acciones.appendChild(crearBoton("btn-eliminar", "Eliminar Cliente", "🗑️", () => eliminarCliente(cliente)));
         }
 
         const fila = document.createElement("tr");
@@ -143,7 +147,7 @@ document.addEventListener("DOMContentLoaded", function () {
             crearCelda(cliente.correo || "—"),
             crearCelda(formatearFecha(cliente.ultima_compra)),
             crearCeldaEstado(cliente),
-            acciones
+            acciones,
         );
         return fila;
     }
@@ -165,24 +169,47 @@ document.addEventListener("DOMContentLoaded", function () {
             clientes.length,
             cantidad((c) => c.tipo_cliente === "Frecuente"),
             cantidad((c) => c.limite_credito > 0),
-            cantidad((c) => c.en_mora)
+            cantidad((c) => c.en_mora),
         ];
         tarjetas.forEach((tarjeta, i) => {
             tarjeta.textContent = valores[i];
         });
     }
 
-    // Aplica el texto del buscador a las filas que están en pantalla
-    function filtrar() {
+    // Clientes que coinciden con el buscador (código, nombre, teléfono y correo)
+    function clientesFiltrados() {
         const termino = buscador ? buscador.value.toLowerCase().trim() : "";
 
-        Array.from(cuerpoTabla.rows).forEach((fila) => {
-            if (fila.cells.length < 5) {
-                return;
-            }
-            const texto = [0, 1, 2, 3].map((i) => fila.cells[i].textContent.toLowerCase()).join(" ");
-            fila.style.display = texto.includes(termino) ? "" : "none";
+        return todosLosClientes.filter((cliente) => {
+            const texto = [
+                codigoCliente(cliente.id_cliente),
+                cliente.nombre,
+                cliente.telefono || "",
+                cliente.correo || "",
+            ]
+                .join(" ")
+                .toLowerCase();
+            return texto.includes(termino);
         });
+    }
+
+    // Dibuja la página actual de la lista (ya filtrada) y actualiza "Página X de Y" y los botones
+    function mostrarPagina() {
+        const resultado = paginar(clientesFiltrados(), paginaActual, CLIENTES_POR_PAGINA);
+        paginaActual = resultado.pagina;
+
+        if (resultado.total === 0) {
+            const sinClientes = todosLosClientes.length === 0;
+            mostrarMensajeTabla(
+                sinClientes ? "No hay clientes registrados." : "Ningún cliente coincide con la búsqueda.",
+            );
+        } else {
+            cuerpoTabla.replaceChildren(...resultado.elementos.map(crearFila));
+        }
+
+        textoPagina.textContent = "Página " + paginaActual + " de " + resultado.totalPaginas;
+        btnAnterior.disabled = paginaActual <= 1;
+        btnSiguiente.disabled = paginaActual >= resultado.totalPaginas;
     }
 
     async function cargarClientes() {
@@ -193,13 +220,9 @@ document.addEventListener("DOMContentLoaded", function () {
             mostrarMensajeTabla(respuesta.mensaje || "No se pudieron cargar los clientes.");
             return;
         }
-        if (respuesta.datos.length === 0) {
-            mostrarMensajeTabla("No hay clientes registrados.");
-        } else {
-            cuerpoTabla.replaceChildren(...respuesta.datos.map(crearFila));
-        }
-        actualizarTarjetas(respuesta.datos);
-        filtrar();
+        todosLosClientes = respuesta.datos;
+        actualizarTarjetas(todosLosClientes);
+        mostrarPagina();
     }
 
     // 5. ACCIONES DE LA TABLA
@@ -218,10 +241,24 @@ document.addEventListener("DOMContentLoaded", function () {
         }
     }
 
-    // 6. BUSCADOR EN TIEMPO REAL (código, nombre, teléfono y correo)
+    // 6. BUSCADOR EN TIEMPO REAL (código, nombre, teléfono y correo); al buscar se vuelve a la primera página
     if (buscador) {
-        buscador.addEventListener("input", filtrar);
+        buscador.addEventListener("input", function () {
+            paginaActual = 1;
+            mostrarPagina();
+        });
     }
+
+    // 7. BOTONES DE PAGINACIÓN
+    btnAnterior.addEventListener("click", function () {
+        paginaActual--;
+        mostrarPagina();
+    });
+
+    btnSiguiente.addEventListener("click", function () {
+        paginaActual++;
+        mostrarPagina();
+    });
 
     cargarClientes();
 });

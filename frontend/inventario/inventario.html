@@ -103,9 +103,9 @@
 
                     <!-- PAGINACIÓN -->
                     <div class="paginacion">
-                        <button class="btn-pag">&larr; Anterior</button>
-                        <span>Página 1 de 5</span>
-                        <button class="btn-pag">Siguiente &rarr;</button>
+                        <button class="btn-pag" id="btnAnterior" type="button" disabled>&larr; Anterior</button>
+                        <span id="textoPagina">Página 1 de 1</span>
+                        <button class="btn-pag" id="btnSiguiente" type="button" disabled>Siguiente &rarr;</button>
                     </div>
                 </section>
             </main>
@@ -114,6 +114,7 @@
         <div class="overlay-menu" id="overlayMenu"></div>
 
         <script src="../js/api.js"></script>
+        <script src="../js/paginacion.js"></script>
         <script src="inventario.js"></script>
     </body>
 </html>
