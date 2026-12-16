@@ -1,10 +1,10 @@
 :root {
-    --verde-principal: #14B8A6;
-    --azul-sidebar: #0F172A;
-    --fondo-gris: #F8FAFC;
-    --borde: #E2E8F0;
+    --verde-principal: #14b8a6;
+    --azul-sidebar: #0f172a;
+    --fondo-gris: #f8fafc;
+    --borde: #e2e8f0;
     --texto-oscuro: #111827;
-    --texto-secundario: #6B7280;
+    --texto-secundario: #6b7280;
     --radius-inputs: 10px;
 }
 
@@ -16,9 +16,8 @@
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Poppins', sans-serif;
+    font-family: "Poppins", sans-serif;
 }
-
 
 /* ==============================
    CUERPO
@@ -29,7 +28,6 @@ body {
     color: var(--texto-oscuro);
 }
 
-
 /* ==============================
    CONTENEDOR PRINCIPAL
 ============================== */
@@ -38,7 +36,6 @@ body {
     display: flex;
     min-height: 100vh;
 }
-
 
 /* ==============================
    MENÚ LATERAL
@@ -69,14 +66,13 @@ body {
 }
 
 .sidebar nav a.menu-activo {
-    color: #19C6B4 !important;
+    color: #19c6b4 !important;
     font-weight: 600;
 }
 
 .sidebar nav a:hover {
-    color: #19C6B4;
+    color: #19c6b4;
 }
-
 
 /* ==============================
    CONTENIDO PRINCIPAL
@@ -85,7 +81,6 @@ body {
 .main-content {
     flex: 1;
 }
-
 
 /* ==============================
    HEADER
@@ -121,7 +116,6 @@ body {
     font-size: 14px;
 }
 
-
 /* ==============================
    BARRA SUPERIOR DE ACCIONES
 ============================== */
@@ -151,7 +145,6 @@ body {
     border-color: var(--verde-principal);
 }
 
-
 /* ==============================
    BOTÓN NUEVA VENTA
 ============================== */
@@ -169,9 +162,8 @@ body {
 }
 
 .btn-nueva-venta:hover {
-    background: #0D9488;
+    background: #0d9488;
 }
-
 
 /* ==============================
    TARJETAS ESTADÍSTICAS
@@ -193,7 +185,7 @@ body {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     border: 1px solid var(--borde);
 }
 
@@ -212,13 +204,12 @@ body {
     width: 55px;
     height: 55px;
     border-radius: 50%;
-    background: #DDF5F1;
+    background: #ddf5f1;
     display: flex;
     align-items: center;
     justify-content: center;
     font-size: 24px;
 }
-
 
 /* ==============================
    TABLA DE VENTAS
@@ -229,7 +220,7 @@ body {
     background: white;
     padding: 20px;
     border-radius: 15px;
-    box-shadow: 0 4px 12px rgba(0,0,0,.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
     border: 1px solid var(--borde);
 }
 
@@ -237,7 +228,6 @@ body {
     color: #061633;
     margin-bottom: 20px;
 }
-
 
 /* ==============================
    TABLA
@@ -249,7 +239,7 @@ table {
 }
 
 thead {
-    background: #F8FAFC;
+    background: #f8fafc;
 }
 
 th {
@@ -267,7 +257,6 @@ td {
     font-size: 13px;
 }
 
-
 /* ==============================
    BADGES DE ESTADO
 ============================== */
@@ -280,40 +269,36 @@ td {
     display: inline-block;
 }
 
-
 /* Venta completada */
 
 .badge.completada {
-    background: #DCFCE7;
-    color: #15803D;
+    background: #dcfce7;
+    color: #15803d;
 }
 
 .badge.pagada {
-    background: #DCFCE7;
-    color: #15803D;
+    background: #dcfce7;
+    color: #15803d;
 }
 
 .badge.mora {
-    background: #FEE2E2;
-    color: #B91C1C;
+    background: #fee2e2;
+    color: #b91c1c;
 }
-
 
 /* Venta pendiente */
 
 .badge.pendiente {
-    background: #FEF3C7;
-    color: #B45309;
+    background: #fef3c7;
+    color: #b45309;
 }
-
 
 /* Venta anulada */
 
 .badge.anulada {
-    background: #FEE2E2;
-    color: #B91C1C;
+    background: #fee2e2;
+    color: #b91c1c;
 }
-
 
 /* ==============================
    ACCIONES DE TABLA
@@ -337,7 +322,6 @@ td {
 .btn-accion:hover {
     background: var(--fondo-gris);
 }
-
 
 /* ==============================
    PAGINACIÓN
@@ -366,6 +350,12 @@ td {
 .btn-pag:hover {
     background: var(--fondo-gris);
     color: var(--texto-oscuro);
+}
+
+/* BOTONES DE PAGINACIÓN DESACTIVADOS (primera y última página) */
+.btn-pag:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 /* ======================================================
    DISEÑO RESPONSIVE
@@ -437,7 +427,8 @@ td {
         grid-template-columns: 1fr !important;
     }
 
-    .barra-superior, .top-bar {
+    .barra-superior,
+    .top-bar {
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
@@ -447,11 +438,13 @@ td {
         grid-template-columns: 1fr !important;
     }
 
-    .tabla-container, .detalle-productos {
+    .tabla-container,
+    .detalle-productos {
         overflow-x: auto;
     }
 
-    .tabla-container table, .detalle-productos table {
+    .tabla-container table,
+    .detalle-productos table {
         min-width: 600px;
     }
 
@@ -463,7 +456,8 @@ td {
 }
 
 @media (max-width: 480px) {
-    .card-formulario, .card-factura {
+    .card-formulario,
+    .card-factura {
         padding: 18px !important;
     }
 

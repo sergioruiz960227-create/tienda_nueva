@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -113,7 +112,7 @@ document.addEventListener("DOMContentLoaded", function () {
         return dia + "/" + mes + "/" + anio;
     }
 
-        // Usuario de quien registró la venta, con su rol: "vendedor1 (Vendedor)"
+    // Usuario de quien registró la venta, con su rol: "vendedor1 (Vendedor)"
     function nombreVendedor(venta) {
         return venta.usuario_vendedor;
     }
@@ -125,7 +124,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Clase de color de la etiqueta según el estado de la venta
     function claseEstado(estado) {
-        const clases = { "Pagada": "pagada", "Pendiente": "pendiente", "En mora": "mora", "Anulada": "anulada" };
+        const clases = { Pagada: "pagada", Pendiente: "pendiente", "En mora": "mora", Anulada: "anulada" };
         return clases[estado] || "pendiente";
     }
 
@@ -173,7 +172,7 @@ document.addEventListener("DOMContentLoaded", function () {
             crearCelda(formatearDinero(venta.total)),
             crearCelda(nombreMetodo(venta.metodo_pago)),
             crearCeldaEstado(venta.estado),
-            acciones
+            acciones,
         );
         return fila;
     }
@@ -207,7 +206,7 @@ document.addEventListener("DOMContentLoaded", function () {
             formatearDinero(resumen.ventas_hoy),
             resumen.facturas_hoy,
             formatearDinero(resumen.ventas_mes),
-            resumen.clientes_activos
+            resumen.clientes_activos,
         ];
         tarjetas.forEach((tarjeta, i) => {
             tarjeta.textContent = valores[i];
@@ -234,6 +233,12 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
         totalPaginas = respuesta.paginas;
+        // Si la página pedida ya no existe (cambiaron los datos), se vuelve a cargar la última que sí existe
+        if (paginaActual > totalPaginas) {
+            paginaActual = totalPaginas;
+            cargarVentas();
+            return;
+        }
         if (respuesta.datos.length === 0) {
             mostrarMensajeTabla(texto ? "No hay ventas que coincidan con la búsqueda." : "No hay ventas registradas.");
         } else {
@@ -258,7 +263,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "Cliente: " + factura.cliente,
             "Vendedor: " + factura.vendedor + " (" + factura.rol_vendedor + ")",
             "Método de pago: " + nombreMetodo(factura.metodo_pago),
-            "Estado: " + factura.estado
+            "Estado: " + factura.estado,
         ];
         if (factura.fecha_limite_credito) {
             lineas.push("Fecha límite de pago: " + formatearFecha(factura.fecha_limite_credito));
@@ -266,18 +271,33 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         lineas.push("", "Productos:");
         factura.productos.forEach((p) => {
-            lineas.push("- " + p.producto + ": " + p.cantidad + " x " + formatearDinero(p.precio_unitario)
-                + " = " + formatearDinero(p.subtotal));
+            lineas.push(
+                "- " +
+                    p.producto +
+                    ": " +
+                    p.cantidad +
+                    " x " +
+                    formatearDinero(p.precio_unitario) +
+                    " = " +
+                    formatearDinero(p.subtotal),
+            );
         });
-        lineas.push("", "Subtotal: " + formatearDinero(factura.subtotal), "IVA (19%): " + formatearDinero(factura.iva),
-            "Total: " + formatearDinero(factura.total));
+        lineas.push(
+            "",
+            "Subtotal: " + formatearDinero(factura.subtotal),
+            "IVA (19%): " + formatearDinero(factura.iva),
+            "Total: " + formatearDinero(factura.total),
+        );
         alert(lineas.join("\n"));
     }
 
     // Anula la venta: el servidor devuelve el stock al inventario
     async function anularVenta(venta) {
-        const pregunta = "¿Está seguro de anular la venta " + venta.numero_factura + "?\n"
-            + "Las unidades vendidas volverán al inventario.";
+        const pregunta =
+            "¿Está seguro de anular la venta " +
+            venta.numero_factura +
+            "?\n" +
+            "Las unidades vendidas volverán al inventario.";
         if (!confirm(pregunta)) {
             return;
         }

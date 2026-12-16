@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -112,7 +111,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Clase de color de la etiqueta según el estado del crédito
     function claseEstado(estado) {
-        const clases = { "Pagado": "pagado", "Pendiente": "pendiente", "En mora": "mora" };
+        const clases = { Pagado: "pagado", Pendiente: "pendiente", "En mora": "mora" };
         return clases[estado] || "pendiente";
     }
 
@@ -150,16 +149,13 @@ document.addEventListener("DOMContentLoaded", function () {
         acciones.className = "acciones-celda";
         acciones.appendChild(crearBoton("btn-ver", "Ver Crédito", "👁️", () => verCredito(credito)));
         if (credito.saldo_pendiente > 0) {
-            acciones.appendChild(
-                crearBoton("btn-abonar", "Registrar Abono", "💵", () => abrirVentanaAbono(credito)));
+            acciones.appendChild(crearBoton("btn-abonar", "Registrar Abono", "💵", () => abrirVentanaAbono(credito)));
             if (esAdmin) {
-                acciones.appendChild(
-                    crearBoton("btn-editar", "Editar Crédito", "✏️", () => editarCredito(credito)));
+                acciones.appendChild(crearBoton("btn-editar", "Editar Crédito", "✏️", () => editarCredito(credito)));
             }
         }
         if (esAdmin && !credito.numero_factura && credito.abonos === 0) {
-            acciones.appendChild(
-                crearBoton("btn-eliminar", "Eliminar Crédito", "🗑️", () => eliminarCredito(credito)));
+            acciones.appendChild(crearBoton("btn-eliminar", "Eliminar Crédito", "🗑️", () => eliminarCredito(credito)));
         }
 
         const fila = document.createElement("tr");
@@ -170,7 +166,7 @@ document.addEventListener("DOMContentLoaded", function () {
             crearCelda(formatearDinero(credito.valor_credito)),
             crearCelda(formatearDinero(credito.saldo_pendiente)),
             crearCeldaEstado(credito.estado),
-            acciones
+            acciones,
         );
         return fila;
     }
@@ -204,7 +200,7 @@ document.addEventListener("DOMContentLoaded", function () {
             resumen.creditos_activos,
             resumen.pendientes,
             resumen.en_mora,
-            formatearDinero(resumen.saldo_pendiente)
+            formatearDinero(resumen.saldo_pendiente),
         ];
         tarjetas.forEach((tarjeta, i) => {
             tarjeta.textContent = valores[i];
@@ -231,9 +227,17 @@ document.addEventListener("DOMContentLoaded", function () {
             return;
         }
         totalPaginas = respuesta.paginas;
+        // Si la página pedida ya no existe (por ejemplo, se eliminó el último crédito de la última página),
+        // se vuelve a cargar la última que sí existe
+        if (paginaActual > totalPaginas) {
+            paginaActual = totalPaginas;
+            cargarCreditos();
+            return;
+        }
         if (respuesta.datos.length === 0) {
             mostrarMensajeTabla(
-                texto ? "No hay créditos que coincidan con la búsqueda." : "No hay créditos registrados.");
+                texto ? "No hay créditos que coincidan con la búsqueda." : "No hay créditos registrados.",
+            );
         } else {
             cuerpoTabla.replaceChildren(...respuesta.datos.map(crearFila));
         }
@@ -263,7 +267,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "Fecha límite de pago: " + formatearFecha(c.fecha_limite),
             "Valor: " + formatearDinero(c.valor_credito),
             "Saldo pendiente: " + formatearDinero(c.saldo_pendiente),
-            "Estado: " + c.estado
+            "Estado: " + c.estado,
         ];
         if (c.observaciones) {
             lineas.push("Observaciones: " + c.observaciones);
@@ -273,8 +277,17 @@ document.addEventListener("DOMContentLoaded", function () {
             lineas.push("- Sin abonos registrados");
         }
         c.historial_abonos.forEach((a) => {
-            lineas.push("- " + formatearFecha(a.fecha) + ": " + formatearDinero(a.valor) + " (" + a.metodo_pago
-                + ", " + a.registrado_por + ")");
+            lineas.push(
+                "- " +
+                    formatearFecha(a.fecha) +
+                    ": " +
+                    formatearDinero(a.valor) +
+                    " (" +
+                    a.metodo_pago +
+                    ", " +
+                    a.registrado_por +
+                    ")",
+            );
         });
         alert(lineas.join("\n"));
     }
@@ -305,8 +318,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function abrirVentanaAbono(credito) {
         creditoDelAbono = credito;
-        resumenAbono.textContent = credito.codigo + " · " + credito.cliente + "\nSaldo pendiente: "
-            + formatearDinero(credito.saldo_pendiente);
+        resumenAbono.textContent =
+            credito.codigo + " · " + credito.cliente + "\nSaldo pendiente: " + formatearDinero(credito.saldo_pendiente);
         valorAbono.max = credito.saldo_pendiente;
         valorAbono.value = credito.saldo_pendiente; // por defecto se propone pagar todo el saldo
         metodoAbono.value = "Efectivo";
@@ -329,8 +342,11 @@ document.addEventListener("DOMContentLoaded", function () {
             return "El valor del abono admite como máximo dos decimales.";
         }
         if (valor > creditoDelAbono.saldo_pendiente) {
-            return "El abono no puede ser mayor que el saldo pendiente ("
-                + formatearDinero(creditoDelAbono.saldo_pendiente) + ").";
+            return (
+                "El abono no puede ser mayor que el saldo pendiente (" +
+                formatearDinero(creditoDelAbono.saldo_pendiente) +
+                ")."
+            );
         }
         return null;
     }
@@ -346,7 +362,7 @@ document.addEventListener("DOMContentLoaded", function () {
         btnConfirmarAbono.disabled = true; // evita registrar el mismo abono dos veces con un doble clic
         const respuesta = await llamarApi("/creditos/" + creditoDelAbono.id_cuenta + "/abonos", "POST", {
             valor: valor,
-            metodo_pago: metodoAbono.value
+            metodo_pago: metodoAbono.value,
         });
         btnConfirmarAbono.disabled = false;
 
