@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -68,6 +67,7 @@ document.addEventListener("DOMContentLoaded", function () {
     const notaAgotados = document.getElementById("notaAgotados");
     const tarjetas = document.querySelectorAll(".cards .card h2");
     const tablaVentas = document.getElementById("tablaVentas");
+    const tituloVentas = document.getElementById("tituloVentas");
 
     // Convierte un valor en dinero con separador de miles: 12500 -> $12.500
     function formatearDinero(valor) {
@@ -82,7 +82,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Clase de color de la etiqueta según el estado de la venta
     function claseEstado(estado) {
-        const clases = { "Pagada": "pagado", "Pendiente": "pendiente", "En mora": "mora" };
+        const clases = { Pagada: "pagado", Pendiente: "pendiente", "En mora": "mora" };
         return clases[estado] || "pendiente";
     }
 
@@ -118,7 +118,7 @@ document.addEventListener("DOMContentLoaded", function () {
             formatearDinero(datos.ventas_hoy),
             Number(datos.productos).toLocaleString("es-CO"),
             Number(datos.clientes).toLocaleString("es-CO"),
-            Number(datos.stock_bajo).toLocaleString("es-CO")
+            Number(datos.stock_bajo).toLocaleString("es-CO"),
         ];
         tarjetas.forEach((tarjeta, i) => {
             tarjeta.textContent = valores[i];
@@ -140,17 +140,21 @@ document.addEventListener("DOMContentLoaded", function () {
             mostrarMensajeTabla("Aún no hay ventas registradas.");
             return;
         }
-        tablaVentas.replaceChildren(...ventas.map((venta) => {
-            const fila = document.createElement("tr");
-            fila.append(
-                crearCelda(venta.numero_factura),
-                crearCelda(venta.cliente),
-                crearCelda(formatearDinero(venta.total)),
-                crearCelda(formatearFecha(venta.fecha)),
-                crearCeldaEstado(venta.estado)
-            );
-            return fila;
-        }));
+        // El título dice cuántas ventas se están mostrando (la API envía solo las más recientes)
+        tituloVentas.textContent = ventas.length === 1 ? "Última venta" : "Últimas " + ventas.length + " ventas";
+        tablaVentas.replaceChildren(
+            ...ventas.map((venta) => {
+                const fila = document.createElement("tr");
+                fila.append(
+                    crearCelda(venta.numero_factura),
+                    crearCelda(venta.cliente),
+                    crearCelda(formatearDinero(venta.total)),
+                    crearCelda(formatearFecha(venta.fecha)),
+                    crearCeldaEstado(venta.estado),
+                );
+                return fila;
+            }),
+        );
     }
 
     async function cargarDashboard() {
