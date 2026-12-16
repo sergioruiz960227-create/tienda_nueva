@@ -15,6 +15,8 @@ Aprendiz: Sergio Andrés Ruiz Sanabria.
 
 - **Despliegue:** el sistema está publicado en internet con tres servicios gratuitos (base de datos, backend y
   front-end). Ver la sección [Despliegue en internet](#despliegue-en-internet).
+- **Versiones:** la etiqueta `v1.0` marca la versión evaluada en la guía 11 (commit `b1a3973`). Los cambios
+  posteriores están en [Mejoras después de la versión 1.0](#mejoras-después-de-la-versión-10).
 
 ## Tecnologías
 
@@ -28,19 +30,23 @@ Netlify (front-end).
 backend/
   app.js                 Punto de entrada del servidor
   src/
-    config/db.js         Conexión a MySQL (pool de conexiones)
+    config/db.js         Conexión a MySQL (pool de conexiones, siempre con la hora de Colombia)
     controllers/         Lógica de cada módulo
     middlewares/         Verificación de la sesión (token + usuario activo en la base de datos) y del rol
     routes/              Rutas de la API
     services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos)
-    utils/               Validaciones, respuestas y transacciones compartidas
-  scripts/               Utilidades (cargar_estructura_nube.cjs: carga los SQL en la base de datos en la nube)
+    utils/               Validaciones, respuestas, transacciones y zona horaria compartidas
+  scripts/               Utilidades para la base de datos en la nube:
+                           cargar_estructura_nube.cjs  carga todos los SQL de basededatos/
+                           ejecutar_sql_nube.cjs       ejecuta un solo archivo SQL
+                           corregir_hora_nube.sql      corrección única de horas ya aplicada (no volver a ejecutar)
   respaldos/             Copias de seguridad generadas (se crea sola y NO se sube a GitHub)
   .env.example           Plantilla de configuración
 basededatos/             Scripts SQL (estructura, datos iniciales y configuración)
 docs/                    Documentación (modelo conceptual y lógico)
 frontend/                Pantallas del sistema
   js/api.js              Sesión y comunicación con la API
+  js/paginacion.js       Reparte en páginas las listas de Clientes e Inventario
 netlify.toml             Configuración de Netlify: reenvía /api/* al backend en Render
 ```
 
@@ -76,12 +82,14 @@ npm test               # ejecuta todas las pruebas
 npm run test:cobertura # además muestra qué porcentaje del código revisan
 ```
 
-| Archivo de prueba (`backend/tests/`) | Qué verifica                                                                                   |
-| ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| `validaciones.test.js`               | Texto, correo, id y fecha válidos; los casos vacíos y los formatos incorrectos                 |
-| `auth.test.js`                       | Token JWT inválido o vencido, usuario Activo y rol leídos de la base, permiso de Administrador |
-| `ventasServicio.test.js`             | Precio tomado de la base, validación de stock, IVA del 19 % y redondeo                         |
-| `creditosServicio.test.js`           | Abonos: saldo parcial, crédito Pagado, abono mayor al saldo y crédito inexistente              |
+| Archivo de prueba (`backend/tests/`) | Qué verifica                                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| `validaciones.test.js`               | Texto, correo, id y fecha válidos; los casos vacíos y los formatos incorrectos                      |
+| `auth.test.js`                       | Token JWT inválido o vencido, usuario Activo y rol leídos de la base, permiso de Administrador      |
+| `ventasServicio.test.js`             | Precio tomado de la base, validación de stock, IVA del 19 % y redondeo                              |
+| `creditosServicio.test.js`           | Abonos: saldo parcial, crédito Pagado, abono mayor al saldo y crédito inexistente                   |
+| `zonaHoraria.test.js`                | Cada conexión a la base de datos se fija en la hora de Colombia (UTC-5)                             |
+| `paginacion.test.js`                 | Páginas de las listas (`frontend/js/paginacion.js`): lista vacía, última página, página inexistente |
 
 Las pruebas de `auth`, `ventasServicio` y `creditosServicio` simulan la base de datos (`jest.mock`),
 de modo que solo se comprueba la lógica. Las consultas SQL, los controladores y el front-end se verifican con las
@@ -148,6 +156,31 @@ repositorio.
    `03_configuracion.sql`), que crean la base `tienda_nueva`. Al terminar muestra las tablas y los usuarios creados.
 4. Cerrar la terminal: las variables desaparecen y no queda ninguna clave guardada.
 
+### Cómo ejecutar un solo archivo SQL en la nube
+
+Si hay que correr un archivo concreto (por ejemplo, una corrección de datos) y la instancia no ofrece un editor SQL,
+el script `backend/scripts/ejecutar_sql_nube.cjs` lo ejecuta desde el computador con las mismas variables de
+entorno de la sección anterior (`TIDB_HOST`, `TIDB_PORT`, `TIDB_USER` y `TIDB_PASSWORD`):
+
+```
+node scripts/ejecutar_sql_nube.cjs scripts/corregir_hora_nube.sql
+```
+
+Si el archivo termina con un `SELECT`, el script muestra su resultado. No se debe usar para los archivos de
+`basededatos/`: esos los carga `cargar_estructura_nube.cjs`.
+
+### Zona horaria
+
+El servidor de TiDB Cloud trabaja en hora UTC, 5 horas adelante de Colombia. Por eso cada conexión nueva del pool
+ejecuta `SET time_zone = '-05:00'` (`backend/src/utils/zonaHoraria.js`, llamada desde `config/db.js`): así `NOW()`,
+`CURDATE()` y `CURRENT_TIMESTAMP` dan la hora de Colombia tanto en XAMPP como en la nube. Se usa un desfase fijo
+porque Colombia no tiene horario de verano y porque no obliga a cargar la lista de zonas horarias en la base.
+
+Las horas que ya estaban guardadas en la nube en UTC se corrigieron una sola vez, el 15 de diciembre de 2026, con
+`backend/scripts/corregir_hora_nube.sql` (resta 5 horas a las columnas `DATETIME` y anota la corrección en la tabla
+`ajustes_aplicados`). Ese archivo se conserva solo como registro: no se ejecuta en XAMPP, donde las horas ya eran las de
+Colombia, y no debe repetirse después de publicar el cambio.
+
 ### Limitaciones del plan gratuito
 
 - **Arranque lento:** Render duerme el backend tras 15 minutos sin uso. La primera petición después de ese tiempo
@@ -155,6 +188,18 @@ repositorio.
 - **Respaldos:** el módulo de Respaldos depende de `mysqldump` y de guardar archivos en el disco del servidor. En
   Render no funciona igual que en XAMPP (la herramienta puede no estar disponible y el disco del plan gratuito es
   temporal), por lo que las copias de seguridad se generan en el entorno local.
+
+## Mejoras después de la versión 1.0
+
+Cambios hechos sobre la versión evaluada en la guía 11 (diciembre de 2026). Cada fila indica el defecto o hallazgo
+de las guías 9 y 10 que corrige.
+
+| Mejora                                                               | Qué cambió                                                                           | Corrige        |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------------------ | -------------- |
+| Hora de Colombia en todas las conexiones                             | `SET time_zone = '-05:00'` en cada conexión; corrección única de las horas guardadas | DEF-02, H-2    |
+| Paginación real en Clientes e Inventario y contador real en Usuarios | Páginas de 10 en 10 con el buscador sobre toda la lista; contador calculado          | H-1, H-3       |
+| Página inexistente en Ventas y Créditos                              | Si la página pedida ya no existe, se carga la última que sí existe                   | Hallazgo nuevo |
+| Ventas recientes del Dashboard                                       | Título con el número de ventas y enlace al historial completo                        | Hallazgo nuevo |
 
 ## Usuarios de prueba
 
@@ -254,6 +299,11 @@ Notas:
   Ventas, "Productos" y "Stock Bajo" son las de Inventario (el stock bajo no incluye los agotados, que se muestran
   aparte) y "Clientes" no cuenta al Cliente General. Las ventas recientes no incluyen las anuladas y su estado se
   calcula igual que en Ventas. Un Vendedor ve solo sus ventas; productos, clientes y stock son de toda la tienda.
+  El título de la tabla dice cuántas ventas muestra (la API envía las 6 más recientes) y el enlace «Ver todas las
+  ventas» lleva al historial completo.
+- Paginación: Ventas y Créditos paginan en el servidor (`pagina` y `limite`). Clientes e Inventario reciben la lista
+  completa y la reparten en la pantalla, de 10 en 10, con el buscador aplicado a toda la lista. Usuarios muestra el
+  contador real («Mostrando X de Y Usuarios»).
 - Un Vendedor ve el reporte solo con sus propias ventas (y los créditos de sus ventas). El servidor aplica el
   filtro según el usuario de la sesión, por lo que no se puede cambiar desde la pantalla ni desde la dirección.
 - Todas las cifras de un reporte se calculan dentro de una misma transacción, para que salgan de la misma
