@@ -3,6 +3,7 @@ const { pool } = require('../config/db');
 const { textoValido, opcional, correoValido, idValido } = require('../utils/validaciones');
 const { CLIENTE_GENERAL } = require('../utils/constantes');
 const { errorServidor } = require('../utils/respuestas');
+const { limiteCreditoPermitido } = require('../utils/permisosPorRol');
 
 const TIPOS = ['Ocasional', 'Frecuente', 'Mayorista'];
 const ESTADOS = ['Activo', 'Inactivo'];
@@ -109,16 +110,26 @@ function validarCliente(cuerpo) {
     if (!Number.isFinite(limite) || limite < 0 || limite > LIMITE_MAXIMO_CREDITO) {
         return 'El límite de crédito debe ser un número entre 0 y 9999999999.99';
     }
-    const largo = Object.keys(LONGITUDES)
-        .find((campo) => textoValido(cuerpo[campo]) && cuerpo[campo].trim().length > LONGITUDES[campo]);
+    const largo = Object.keys(LONGITUDES).find(
+        (campo) => textoValido(cuerpo[campo]) && cuerpo[campo].trim().length > LONGITUDES[campo],
+    );
     return largo ? `El campo ${largo} no puede superar los ${LONGITUDES[largo]} caracteres` : null;
 }
 
-// Valores del cliente en el orden de las columnas (los datos que no llegan toman su valor por defecto)
-function valoresCliente(cuerpo) {
-    return [cuerpo.nombre.trim(), opcional(cuerpo.telefono), opcional(cuerpo.correo), opcional(cuerpo.direccion),
-        opcional(cuerpo.ciudad), cuerpo.tipo_cliente || 'Ocasional', leerLimite(cuerpo.limite_credito),
-        cuerpo.estado || 'Activo', opcional(cuerpo.observaciones)];
+// Valores del cliente en el orden de las columnas (los datos que no llegan toman su valor por defecto).
+// El límite de crédito se recibe aparte porque solo el Administrador puede definirlo (utils/permisosPorRol.js)
+function valoresCliente(cuerpo, limiteCredito) {
+    return [
+        cuerpo.nombre.trim(),
+        opcional(cuerpo.telefono),
+        opcional(cuerpo.correo),
+        opcional(cuerpo.direccion),
+        opcional(cuerpo.ciudad),
+        cuerpo.tipo_cliente || 'Ocasional',
+        limiteCredito,
+        cuerpo.estado || 'Activo',
+        opcional(cuerpo.observaciones),
+    ];
 }
 
 const MENSAJE_RESERVADO = `El nombre "${CLIENTE_GENERAL}" está reservado para las ventas de mostrador`;
@@ -139,9 +150,12 @@ async function crear(req, res) {
         return res.status(409).json({ ok: false, mensaje: MENSAJE_RESERVADO });
     }
     try {
-        const sql = 'INSERT INTO clientes (nombre, telefono, correo, direccion, ciudad, tipo_cliente, '
-            + 'limite_credito, estado, observaciones) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
-        const [resultado] = await pool.query(sql, valoresCliente(cuerpo));
+        const sql =
+            'INSERT INTO clientes (nombre, telefono, correo, direccion, ciudad, tipo_cliente, ' +
+            'limite_credito, estado, observaciones) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
+        // Un cliente registrado por un Vendedor queda sin crédito (límite 0) hasta que el Administrador lo defina
+        const limite = limiteCreditoPermitido(req.usuario.rol, leerLimite(cuerpo.limite_credito), 0);
+        const [resultado] = await pool.query(sql, valoresCliente(cuerpo, limite));
         return res.status(201).json({ ok: true, mensaje: 'Cliente registrado correctamente', id: resultado.insertId });
     } catch (error) {
         return errorServidor(res, 'el registro de cliente', error);
@@ -167,9 +181,13 @@ async function actualizar(req, res) {
         if (esClienteGeneral(cuerpo.nombre)) {
             return res.status(409).json({ ok: false, mensaje: MENSAJE_RESERVADO });
         }
-        const sql = 'UPDATE clientes SET nombre = ?, telefono = ?, correo = ?, direccion = ?, ciudad = ?, '
-            + 'tipo_cliente = ?, limite_credito = ?, estado = ?, observaciones = ? WHERE id_cliente = ?';
-        await pool.query(sql, [...valoresCliente(cuerpo), id]);
+        const sql =
+            'UPDATE clientes SET nombre = ?, telefono = ?, correo = ?, direccion = ?, ciudad = ?, ' +
+            'tipo_cliente = ?, limite_credito = ?, estado = ?, observaciones = ? WHERE id_cliente = ?';
+        // Un Vendedor no puede cambiar el límite de crédito: se conserva el que está guardado
+        const pedido = leerLimite(cuerpo.limite_credito);
+        const limite = limiteCreditoPermitido(req.usuario.rol, pedido, actual.limite_credito);
+        await pool.query(sql, [...valoresCliente(cuerpo, limite), id]);
         return res.json({ ok: true, mensaje: 'Cliente actualizado correctamente' });
     } catch (error) {
         return errorServidor(res, 'la edición de cliente', error);
@@ -179,8 +197,11 @@ async function actualizar(req, res) {
 // Si el cliente ya tiene ventas o créditos no se puede borrar: se desactiva para conservar el historial
 async function desactivar(id, res) {
     await pool.query("UPDATE clientes SET estado = 'Inactivo' WHERE id_cliente = ?", [id]);
-    return res.json({ ok: true, desactivado: true,
-        mensaje: 'El cliente tiene ventas o créditos registrados, por eso se desactivó en lugar de eliminarse' });
+    return res.json({
+        ok: true,
+        desactivado: true,
+        mensaje: 'El cliente tiene ventas o créditos registrados, por eso se desactivó en lugar de eliminarse',
+    });
 }
 
 // DELETE /api/clientes/:id: elimina un cliente (o lo desactiva si tiene historial)
