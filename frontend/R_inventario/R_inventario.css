@@ -1,70 +1,70 @@
 :root {
-    --verde-principal: #14B8A6;
-    --azul-sidebar: #0F172A;
-    --fondo-gris: #F8FAFC;
-    --borde: #E2E8F0;
+    --verde-principal: #14b8a6;
+    --azul-sidebar: #0f172a;
+    --fondo-gris: #f8fafc;
+    --borde: #e2e8f0;
     --texto-oscuro: #111827;
-    --texto-secundario: #6B7280;
+    --texto-secundario: #6b7280;
     --radius-inputs: 10px;
 }
 
-*{
+* {
     margin: 0;
     padding: 0;
     box-sizing: border-box;
-    font-family: 'Poppins', sans-serif;
+    font-family: "Poppins", sans-serif;
 }
 
-body{
+body {
     background: var(--fondo-gris);
     color: var(--texto-oscuro);
 }
 
-.container{
+.container {
     display: flex;
     min-height: 100vh;
 }
 
 /* MENÚ LATERAL */
-.sidebar{
+.sidebar {
     width: 220px;
     background: #061633;
     padding: 25px;
     color: white;
 }
 
-.sidebar h2{
+.sidebar h2 {
     font-size: 20px;
     margin-bottom: 35px;
 }
 
-.sidebar nav{
+.sidebar nav {
     display: flex;
     flex-direction: column;
 }
 
-.sidebar nav a{
+.sidebar nav a {
     color: white;
     text-decoration: none;
     margin: 10px 0;
     font-size: 14px;
 }
 
-.sidebar nav a.menu-activo{
-    color: #19C6B4 !important;
+.sidebar nav a.menu-activo {
+    color: #19c6b4 !important;
     font-weight: 600;
 }
 
-.sidebar nav a:hover{
-    color: #19C6B4;
+.sidebar nav a:hover {
+    color: #19c6b4;
 }
 
 /* CONTENIDO PRINCIPAL */
-.main-content{
+.main-content {
     flex: 1;
 }
 
-.header{
+.header {
     background: white;
     padding: 20px 30px;
     display: flex;
@@ -73,22 +73,22 @@ body{
     border-bottom: 1px solid var(--borde);
 }
 
-.header h1{
+.header h1 {
     color: #061633;
     font-size: 24px;
     font-weight: 600;
 }
 
-.usuario{
+.usuario {
     text-align: right;
 }
 
-.usuario span{
+.usuario span {
     display: block;
     font-weight: 600;
 }
 
-.usuario a{
+.usuario a {
     text-decoration: none;
     color: #666;
     font-size: 14px;
@@ -107,7 +107,7 @@ body{
     max-width: 750px;
     padding: 30px;
     border-radius: 16px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
     border: 1px solid var(--borde);
 }
 
@@ -128,7 +128,7 @@ body{
     font-size: 22px;
     width: 40px;
     height: 40px;
-    background: #E6FFFA;
+    background: #e6fffa;
     border-radius: 50%;
     display: flex;
     align-items: center;
@@ -155,7 +155,9 @@ body{
     font-weight: 500;
 }
 
-.campo input, .campo select, .campo textarea {
+.campo input,
+.campo select,
+.campo textarea {
     width: 100%;
     padding: 10px 12px;
     border: 1px solid var(--borde);
@@ -167,7 +169,7 @@ body{
 
 .campo textarea {
     resize: vertical;
-    font-family: 'Poppins', sans-serif;
+    font-family: "Poppins", sans-serif;
 }
 
 .campo select {
@@ -176,7 +178,14 @@ body{
 }
 
 .campo .input-desactivado {
-    background: #F8FAFC;
+    background: #f8fafc;
+    color: var(--texto-secundario);
+}
+
+.campo .nota-campo {
+    display: block;
+    margin-top: 6px;
+    font-size: 12px;
     color: var(--texto-secundario);
 }
 
@@ -185,7 +194,7 @@ body{
     border-radius: var(--radius-inputs);
     padding: 16px 12px;
     text-align: center;
-    background: #F8FAFC;
+    background: #f8fafc;
     cursor: pointer;
 }
 
@@ -217,7 +226,7 @@ body{
 }
 
 .btn-cancelar {
-    background: #F1F5F9;
+    background: #f1f5f9;
     border: 1px solid var(--borde);
     padding: 10px 24px;
     border-radius: var(--radius-inputs);
@@ -308,7 +317,8 @@ body{
         grid-template-columns: 1fr !important;
     }
 
-    .barra-superior, .top-bar {
+    .barra-superior,
+    .top-bar {
         flex-direction: column;
         align-items: stretch;
         gap: 10px;
@@ -318,11 +328,13 @@ body{
         grid-template-columns: 1fr !important;
     }
 
-    .tabla-container, .detalle-productos {
+    .tabla-container,
+    .detalle-productos {
         overflow-x: auto;
     }
 
-    .tabla-container table, .detalle-productos table {
+    .tabla-container table,
+    .detalle-productos table {
         min-width: 600px;
     }
 
@@ -334,7 +346,8 @@ body{
 }
 
 @media (max-width: 480px) {
-    .card-formulario, .card-factura {
+    .card-formulario,
+    .card-factura {
         padding: 18px !important;
     }
 

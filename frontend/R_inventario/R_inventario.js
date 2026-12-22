@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", async function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -72,7 +71,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         stockActual: document.getElementById("stockActual"),
         stockMinimo: document.getElementById("stockMinimo"),
         estado: document.getElementById("selectEstadoProducto"),
-        descripcion: document.getElementById("descripcion")
+        descripcion: document.getElementById("descripcion"),
     };
     const btnGuardar = document.getElementById("btnGuardarProducto");
     const btnCancelar = document.getElementById("btnCancelar");
@@ -89,8 +88,9 @@ document.addEventListener("DOMContentLoaded", async function () {
         if (!texto) {
             return;
         }
-        const existente = Array.from(select.options)
-            .find((opcion) => opcion.textContent.trim().toLowerCase() === texto.toLowerCase());
+        const existente = Array.from(select.options).find(
+            (opcion) => opcion.textContent.trim().toLowerCase() === texto.toLowerCase(),
+        );
         if (existente) {
             select.value = existente.value;
             return;
@@ -113,7 +113,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             stock_actual: campos.stockActual.value === "" ? 0 : Number(campos.stockActual.value),
             stock_minimo: campos.stockMinimo.value === "" ? 0 : Number(campos.stockMinimo.value),
             estado: campos.estado.value === "agotado" ? "Agotado" : "Disponible",
-            descripcion: campos.descripcion.value.trim()
+            descripcion: campos.descripcion.value.trim(),
         };
     }
 
@@ -142,6 +142,36 @@ document.addEventListener("DOMContentLoaded", async function () {
         document.querySelector(".header-izquierda h1").textContent = "Editar Producto";
         btnGuardar.textContent = "Guardar Cambios";
         campos.codigo.value = "P" + String(idEdicion).padStart(3, "0");
+        bloquearCamposParaVendedor();
+    }
+
+    // Solo el Administrador puede cambiar el stock, el stock mínimo y el estado de un producto ya registrado (el
+    // servidor también lo exige). Al registrar un producto nuevo, el Vendedor sí puede indicarlos.
+    function bloquearCamposParaVendedor() {
+        const sesion = leerSesion();
+        if (sesion && sesion.usuario.rol === "Administrador") {
+            return;
+        }
+        bloquearCampo(
+            campos.stockActual,
+            "Solo el Administrador puede cambiar el stock. Para sumar mercancía use «Surtir» en Inventario.",
+        );
+        bloquearCampo(campos.stockMinimo, "Solo el Administrador puede cambiar el stock mínimo.");
+        bloquearCampo(campos.estado, "Solo el Administrador puede cambiar el estado del producto.");
+    }
+
+    function bloquearCampo(campo, aviso) {
+        // Una lista desplegable no tiene "solo lectura": se desactiva (su valor se sigue leyendo al guardar)
+        if (campo.tagName === "SELECT") {
+            campo.disabled = true;
+        } else {
+            campo.readOnly = true;
+        }
+        campo.classList.add("input-desactivado");
+        const nota = document.createElement("small");
+        nota.className = "nota-campo";
+        nota.textContent = aviso;
+        campo.after(nota);
     }
 
     // En modo edición: trae el producto de la base de datos y llena el formulario

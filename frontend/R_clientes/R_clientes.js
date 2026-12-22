@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", async function () {
-
     // MENÚ HAMBURGUESA (MÓVIL)
     const btnMenu = document.getElementById("btnMenu");
     const sidebarMenu = document.querySelector(".sidebar");
@@ -73,7 +72,7 @@ document.addEventListener("DOMContentLoaded", async function () {
         tipo: document.getElementById("selectTipoCliente"),
         estado: document.getElementById("selectEstadoCliente"),
         limite: document.getElementById("limiteCredito"),
-        observaciones: document.getElementById("observaciones")
+        observaciones: document.getElementById("observaciones"),
     };
     const btnGuardar = document.getElementById("btnGuardarCliente");
     const btnCancelar = document.getElementById("btnCancelar");
@@ -94,7 +93,7 @@ document.addEventListener("DOMContentLoaded", async function () {
             tipo_cliente: capitalizar(campos.tipo.value),
             estado: capitalizar(campos.estado.value),
             limite_credito: campos.limite.value === "" ? 0 : Number(campos.limite.value),
-            observaciones: campos.observaciones.value.trim()
+            observaciones: campos.observaciones.value.trim(),
         };
     }
 
@@ -110,6 +109,21 @@ document.addEventListener("DOMContentLoaded", async function () {
             return "El límite de crédito debe ser un número igual o mayor que cero.";
         }
         return null;
+    }
+
+    // Solo el Administrador define el límite de crédito (el servidor también lo exige): al Vendedor se le muestra
+    // el campo bloqueado, en el registro y en la edición
+    function bloquearLimiteParaVendedor() {
+        const sesion = leerSesion();
+        if (sesion && sesion.usuario.rol === "Administrador") {
+            return;
+        }
+        campos.limite.readOnly = true;
+        campos.limite.classList.add("input-desactivado");
+        const nota = document.createElement("small");
+        nota.className = "nota-campo";
+        nota.textContent = "Solo el Administrador puede definir el límite de crédito.";
+        campos.limite.after(nota);
     }
 
     // En modo edición: ajusta los textos de la pantalla
@@ -171,6 +185,8 @@ document.addEventListener("DOMContentLoaded", async function () {
             }
         });
     }
+
+    bloquearLimiteParaVendedor();
 
     if (modoEdicion) {
         prepararModoEdicion();
