@@ -90,9 +90,11 @@ npm run test:cobertura # además muestra qué porcentaje del código revisan
 | `creditosServicio.test.js`           | Abonos: saldo parcial, crédito Pagado, abono mayor al saldo y crédito inexistente                   |
 | `zonaHoraria.test.js`                | Cada conexión a la base de datos se fija en la hora de Colombia (UTC-5)                             |
 | `paginacion.test.js`                 | Páginas de las listas (`frontend/js/paginacion.js`): lista vacía, última página, página inexistente |
+| `permisosPorRol.test.js`             | Qué campos protegidos conserva el servidor cuando quien edita no es Administrador                   |
+| `limitesVendedor.test.js`            | Lo que guardan los controladores al editar, registrar o surtir, según el rol                        |
 
-Las pruebas de `auth`, `ventasServicio` y `creditosServicio` simulan la base de datos (`jest.mock`),
-de modo que solo se comprueba la lógica. Las consultas SQL, los controladores y el front-end se verifican con las
+Las pruebas de `auth`, `ventasServicio`, `creditosServicio` y `limitesVendedor` simulan la base de datos (`jest.mock`),
+de modo que solo se comprueba la lógica. Las consultas SQL, el resto de los controladores y el front-end se verifican con las
 pruebas de integración (Postman) y con los casos manuales de la evidencia GA9.
 
 La configuración está en `backend/jest.config.js`. El informe de cobertura se guarda en `backend/coverage/`, que
@@ -267,7 +269,13 @@ Notas:
   se calculan a partir de las ventas y los créditos.
 - Cada producto incluye `estado_stock` (Disponible, Stock bajo o Agotado), calculado a partir de sus
   existencias y de su stock mínimo. Un producto sin existencias queda como Agotado y vuelve a Disponible
-  cuando se surte.
+  cuando se surte. Si todavía tenía unidades y se marcó como Agotado, surtirlo suma el stock pero conserva
+  el bloqueo hasta que el Administrador lo reactive (sin importar quién lo surta).
+- Límites del Vendedor: al editar un producto no puede cambiar el stock, el stock mínimo ni el estado, y al
+  editar un cliente no puede cambiar su límite de crédito. El servidor ignora el valor enviado y conserva el
+  guardado; la pantalla además bloquea el campo. Un cliente registrado por un Vendedor queda con límite 0
+  (no puede comprar a crédito hasta que el Administrador lo defina). El Vendedor sí puede cambiar precios,
+  surtir y registrar productos nuevos con su stock, stock mínimo y estado.
 - Todo movimiento de existencias (stock inicial, surtido, venta, anulación o ajuste) queda anotado en el
   historial del producto.
 - En una venta, el servidor toma los precios de la base de datos y calcula el subtotal, el IVA (19 %) y el total.
