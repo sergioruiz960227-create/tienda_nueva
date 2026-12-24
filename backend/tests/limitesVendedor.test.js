@@ -168,3 +168,30 @@ describe('límite de crédito de los clientes', () => {
         });
     });
 });
+
+describe('surtir un producto', () => {
+    async function surtir(anterior, usuario) {
+        const conexion = { query: jest.fn().mockResolvedValue([[{ precio_compra: 1000, ...anterior }]]) };
+        conTransaccion.mockImplementation((trabajo) => trabajo(conexion));
+        const res = respuesta();
+        await productos.surtir({ params: { id: '5' }, body: { cantidad: 4 }, usuario }, res);
+        return { valores: valoresDe(conexion.query, 'UPDATE productos'), cuerpo: res.json.mock.calls[0][0] };
+    }
+
+    test.each([vendedor, administrador])('reactiva el que estaba en 0 ($rol)', async (usuario) => {
+        const { valores, cuerpo } = await surtir({ stock_actual: 0, estado: 'Agotado' }, usuario);
+        expect(valores).toEqual([4, 1000, 'Disponible', '5']);
+        expect(cuerpo.mensaje).toBe('Surtido registrado correctamente');
+    });
+
+    test.each([vendedor, administrador])('conserva el bloqueo si tenía unidades ($rol)', async (usuario) => {
+        const { valores, cuerpo } = await surtir({ stock_actual: 3, estado: 'Agotado' }, usuario);
+        expect(valores).toEqual([7, 1000, 'Agotado', '5']);
+        expect(cuerpo.mensaje).toContain('sigue marcado como Agotado');
+    });
+
+    test('un producto disponible sigue disponible', async () => {
+        const { valores } = await surtir({ stock_actual: 3, estado: 'Disponible' }, vendedor);
+        expect(valores).toEqual([7, 1000, 'Disponible', '5']);
+    });
+});

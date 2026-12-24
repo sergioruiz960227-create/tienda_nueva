@@ -21,7 +21,7 @@ function stockMinimoPermitido(rol, minimoPedido, minimoGuardado) {
 }
 
 // Estado de un producto ya registrado (Disponible o Agotado): un producto marcado como Agotado no se puede vender,
-// por eso solo el Administrador lo cambia al editar. (Surtir un producto agotado lo vuelve a dejar Disponible.)
+// por eso solo el Administrador lo cambia al editar. (Surtir solo reactiva el que estaba en 0.)
 function estadoPermitido(rol, estadoPedido, estadoGuardado) {
     return soloAdministrador(rol, estadoPedido, estadoGuardado);
 }

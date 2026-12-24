@@ -292,22 +292,27 @@ async function actualizar(req, res) {
     }
 }
 
-// Suma las unidades recibidas al stock y anota la entrada; devuelve el stock nuevo o null si no existe
+// Suma las unidades recibidas al stock y anota la entrada; devuelve el stock y el estado nuevos, o null si no existe.
+// Surtir solo reactiva un producto que estaba en 0. Si tenía unidades y estaba marcado como Agotado, fue un bloqueo
+// a propósito: se conserva hasta que el Administrador lo reactive al editarlo.
 async function aplicarSurtido(conexion, id, cantidad, precioCompra, idUsuario) {
     const [filas] = await conexion.query(
-        'SELECT stock_actual, precio_compra FROM productos WHERE id_producto = ? ' + 'FOR UPDATE',
+        'SELECT stock_actual, precio_compra, estado FROM productos WHERE id_producto = ? ' + 'FOR UPDATE',
         [id],
     );
     if (filas.length === 0) {
         return null;
     }
     const nuevoStock = filas[0].stock_actual + cantidad;
-    await conexion.query(
-        "UPDATE productos SET stock_actual = ?, precio_compra = ?, estado = 'Disponible' " + 'WHERE id_producto = ?',
-        [nuevoStock, precioCompra === null ? filas[0].precio_compra : precioCompra, id],
-    );
+    const estado = filas[0].stock_actual === 0 ? 'Disponible' : filas[0].estado;
+    await conexion.query('UPDATE productos SET stock_actual = ?, precio_compra = ?, estado = ? WHERE id_producto = ?', [
+        nuevoStock,
+        precioCompra === null ? filas[0].precio_compra : precioCompra,
+        estado,
+        id,
+    ]);
     await registrarMovimiento(conexion, { idProducto: id, idUsuario, tipo: 'Entrada', motivo: 'Surtido', cantidad });
-    return nuevoStock;
+    return { stock: nuevoStock, estado };
 }
 
 // PATCH /api/productos/:id/surtir: registra la llegada de mercancía (cantidad y, opcional, nuevo precio de compra)
@@ -322,19 +327,21 @@ async function surtir(req, res) {
         cantidad > MAXIMO_ENTERO ||
         (precio !== null && !decimalValido(precio))
     ) {
-        return res
-            .status(400)
-            .json({
-                ok: false,
-                mensaje: 'Envíe una cantidad entera mayor que cero (y, si lo desea, un precio de compra válido)',
-            });
+        return res.status(400).json({
+            ok: false,
+            mensaje: 'Envíe una cantidad entera mayor que cero (y, si lo desea, un precio de compra válido)',
+        });
     }
     try {
-        const nuevoStock = await conTransaccion((c) => aplicarSurtido(c, id, cantidad, precio, req.usuario.id));
-        if (nuevoStock === null) {
+        const surtido = await conTransaccion((c) => aplicarSurtido(c, id, cantidad, precio, req.usuario.id));
+        if (surtido === null) {
             return res.status(404).json({ ok: false, mensaje: 'Producto no encontrado' });
         }
-        return res.json({ ok: true, mensaje: 'Surtido registrado correctamente', datos: { stock_actual: nuevoStock } });
+        const mensaje =
+            surtido.estado === 'Agotado'
+                ? 'Surtido registrado. El producto sigue marcado como Agotado hasta que el Administrador lo reactive'
+                : 'Surtido registrado correctamente';
+        return res.json({ ok: true, mensaje, datos: { stock_actual: surtido.stock } });
     } catch (error) {
         return errorServidor(res, 'el surtido de producto', error);
     }
@@ -376,12 +383,10 @@ async function eliminar(req, res) {
         return res.json({ ok: true, mensaje: 'Producto eliminado correctamente' });
     } catch (error) {
         if (error.code === 'ER_ROW_IS_REFERENCED_2') {
-            return res
-                .status(409)
-                .json({
-                    ok: false,
-                    mensaje: 'El producto tiene ventas registradas y no se puede eliminar; márquelo como Agotado',
-                });
+            return res.status(409).json({
+                ok: false,
+                mensaje: 'El producto tiene ventas registradas y no se puede eliminar; márquelo como Agotado',
+            });
         }
         return errorServidor(res, 'la eliminación de producto', error);
     }
