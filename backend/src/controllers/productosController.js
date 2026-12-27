@@ -4,6 +4,7 @@ const { conTransaccion } = require('../utils/transaccion');
 const { textoValido, opcional, idValido } = require('../utils/validaciones');
 const { errorServidor } = require('../utils/respuestas');
 const { stockPermitido, stockMinimoPermitido, estadoPermitido } = require('../utils/permisosPorRol');
+const { resolver } = require('../services/catalogoServicio');
 
 const ESTADOS = ['Disponible', 'Agotado'];
 const MAXIMO_DECIMAL = 9999999999.99;
@@ -164,6 +165,13 @@ function normalizar(cuerpo) {
     };
 }
 
+// Cambia la categoría y la marca escritas por las guardadas en sus tablas (las crea si son nuevas)
+async function enlazarCatalogo(conexion, p) {
+    const categoria = await resolver(conexion, 'categoria', p.categoria);
+    const marca = await resolver(conexion, 'marca', p.marca);
+    return { ...p, categoria: categoria.nombre, idCategoria: categoria.id, marca: marca.nombre, idMarca: marca.id };
+}
+
 // Registra una entrada o salida en el historial de movimientos del inventario
 function registrarMovimiento(conexion, datos) {
     const sql =
@@ -191,18 +199,21 @@ async function crear(req, res) {
         const id = await conTransaccion(async (conexion) => {
             const sql =
                 'INSERT INTO productos (nombre, descripcion, categoria, marca, precio_compra, precio_venta, ' +
-                'stock_actual, stock_minimo, estado) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
+                'stock_actual, stock_minimo, estado, id_categoria, id_marca) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
+            const enlazado = await enlazarCatalogo(conexion, p);
             const estado = p.stockActual === 0 ? 'Agotado' : p.estado;
             const [resultado] = await conexion.query(sql, [
                 p.nombre,
                 p.descripcion,
-                p.categoria,
-                p.marca,
+                enlazado.categoria,
+                enlazado.marca,
                 p.precioCompra,
                 p.precioVenta,
                 p.stockActual,
                 p.stockMinimo,
                 estado,
+                enlazado.idCategoria,
+                enlazado.idMarca,
             ]);
             if (p.stockActual > 0) {
                 await registrarMovimiento(conexion, {
@@ -243,19 +254,23 @@ async function aplicarEdicion(conexion, id, p, idUsuario, rol) {
     const stockFinal = stockPermitido(rol, p.stockActual, filas[0].stock_actual);
     const minimoFinal = stockMinimoPermitido(rol, p.stockMinimo, filas[0].stock_minimo);
     const estadoElegido = estadoPermitido(rol, p.estado, filas[0].estado);
+    const enlazado = await enlazarCatalogo(conexion, p);
     const sql =
         'UPDATE productos SET nombre = ?, descripcion = ?, categoria = ?, marca = ?, precio_compra = ?, ' +
-        'precio_venta = ?, stock_actual = ?, stock_minimo = ?, estado = ? WHERE id_producto = ?';
+        'precio_venta = ?, stock_actual = ?, stock_minimo = ?, estado = ?, id_categoria = ?, id_marca = ? ' +
+        'WHERE id_producto = ?';
     await conexion.query(sql, [
         p.nombre,
         p.descripcion,
-        p.categoria,
-        p.marca,
+        enlazado.categoria,
+        enlazado.marca,
         p.precioCompra,
         p.precioVenta,
         stockFinal,
         minimoFinal,
         estadoFinal(filas[0], stockFinal, estadoElegido),
+        enlazado.idCategoria,
+        enlazado.idMarca,
         id,
     ]);
     const diferencia = stockFinal - filas[0].stock_actual;

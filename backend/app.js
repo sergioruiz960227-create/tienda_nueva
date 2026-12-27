@@ -13,6 +13,7 @@ const reportesRoutes = require('./src/routes/reportesRoutes');
 const dashboardRoutes = require('./src/routes/dashboardRoutes');
 const configuracionRoutes = require('./src/routes/configuracionRoutes');
 const respaldosRoutes = require('./src/routes/respaldosRoutes');
+const { crearRutas } = require('./src/routes/catalogoRoutes');
 
 const app = express();
 const puerto = process.env.PORT || 3001;
@@ -48,6 +49,8 @@ app.use('/api/reportes', reportesRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/configuracion', configuracionRoutes);
 app.use('/api/respaldos', respaldosRoutes);
+app.use('/api/categorias', crearRutas('categoria'));
+app.use('/api/marcas', crearRutas('marca'));
 
 // Respuesta para rutas de la API que no existen
 app.use('/api', (req, res) => {

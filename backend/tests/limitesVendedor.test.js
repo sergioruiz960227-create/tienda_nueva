@@ -3,6 +3,11 @@
 jest.mock('../src/config/db', () => ({ pool: { query: jest.fn() } }));
 jest.mock('../src/utils/transaccion', () => ({ conTransaccion: jest.fn() }));
 
+// Las categorías y marcas tienen sus propias pruebas: aquí se devuelven tal cual llegan
+jest.mock('../src/services/catalogoServicio', () => ({
+    resolver: jest.fn(async (conexion, tipo, nombre) => ({ id: 1, nombre })),
+}));
+
 const { pool } = require('../src/config/db');
 const { conTransaccion } = require('../src/utils/transaccion');
 const productos = require('../src/controllers/productosController');
