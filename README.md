@@ -34,15 +34,16 @@ backend/
     controllers/         Lógica de cada módulo
     middlewares/         Verificación de la sesión (token + usuario activo en la base de datos) y del rol
     routes/              Rutas de la API
-    services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos)
+    services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos), categorías y marcas
     utils/               Validaciones, respuestas, transacciones y zona horaria compartidas
   scripts/               Utilidades para la base de datos en la nube:
                            cargar_estructura_nube.cjs  carga todos los SQL de basededatos/
                            ejecutar_sql_nube.cjs       ejecuta un solo archivo SQL
+                           copiar_productos_nube.cjs   guarda la tabla productos antes de cambiar su estructura
                            corregir_hora_nube.sql      corrección única de horas ya aplicada (no volver a ejecutar)
   respaldos/             Copias de seguridad generadas (se crea sola y NO se sube a GitHub)
   .env.example           Plantilla de configuración
-basededatos/             Scripts SQL (estructura, datos iniciales y configuración)
+basededatos/             Scripts SQL (estructura, datos iniciales, configuración, categorías y marcas)
 docs/                    Documentación (modelo conceptual y lógico)
 frontend/                Pantallas del sistema
   js/api.js              Sesión y comunicación con la API
@@ -54,10 +55,12 @@ netlify.toml             Configuración de Netlify: reenvía /api/* al backend e
 
 1. **Requisitos:** Node.js y XAMPP (MySQL).
 2. **Base de datos:** encender MySQL y Apache en XAMPP, abrir phpMyAdmin, ir a **Importar** y cargar,
-   en este orden, `basededatos/01_estructura.sql`, `basededatos/02_datos_iniciales.sql` y
-   `basededatos/03_configuracion.sql`. El segundo crea los usuarios de prueba y el cliente "Cliente General"; el
+   en este orden, `basededatos/01_estructura.sql`, `basededatos/02_datos_iniciales.sql`,
+   `basededatos/03_configuracion.sql` y `basededatos/04_categorias_marcas.sql`. El segundo crea los usuarios de prueba y el cliente "Cliente General"; el
    tercero crea la tabla `configuracion` (datos de la tienda) y las columnas de último acceso de `usuarios`.
-   Los tres se pueden cargar de nuevo sin repetir ni borrar datos.
+   El cuarto crea las tablas `categorias` y `marcas` y enlaza con ellas los productos; al terminar muestra dos
+   columnas `sin_enlazar` que deben dar 0. Los cuatro se pueden cargar de nuevo sin repetir datos.
+   En una base que ya estaba instalada basta con cargar el cuarto.
 3. **Configuración:** dentro de `backend/`, crear un archivo `.env` con el contenido de `.env.example`
    y reemplazar `JWT_SECRET` por una frase larga y secreta. Para las copias de seguridad, poner en `MYSQLDUMP_PATH`
    la ruta de `mysqldump.exe` (en XAMPP: `C:\xampp\mysql\bin\mysqldump.exe`). `DB_SSL` se deja en `false` con XAMPP y se pone en `true`
@@ -92,6 +95,7 @@ npm run test:cobertura # además muestra qué porcentaje del código revisan
 | `paginacion.test.js`                 | Páginas de las listas (`frontend/js/paginacion.js`): lista vacía, última página, página inexistente |
 | `permisosPorRol.test.js`             | Qué campos protegidos conserva el servidor cuando quien edita no es Administrador                   |
 | `limitesVendedor.test.js`            | Lo que guardan los controladores al editar, registrar o surtir, según el rol                        |
+| `catalogo.test.js`                   | Categorías y marcas: nombres limpios, repetidos, renombrar y eliminar en uso                        |
 
 Las pruebas de `auth`, `ventasServicio`, `creditosServicio` y `limitesVendedor` simulan la base de datos (`jest.mock`),
 de modo que solo se comprueba la lógica. Las consultas SQL, el resto de los controladores y el front-end se verifican con las
@@ -154,8 +158,8 @@ repositorio.
    ```
    node scripts/cargar_estructura_nube.cjs
    ```
-3. El script ejecuta uno por uno todos los `.sql` de `basededatos/` (`01_estructura.sql`, `02_datos_iniciales.sql` y
-   `03_configuracion.sql`), que crean la base `tienda_nueva`. Al terminar muestra las tablas y los usuarios creados.
+3. El script ejecuta uno por uno todos los `.sql` de `basededatos/` (`01_estructura.sql`, `02_datos_iniciales.sql`,
+   `03_configuracion.sql` y `04_categorias_marcas.sql`), que crean la base `tienda_nueva`. Al terminar muestra las tablas y los usuarios creados.
 4. Cerrar la terminal: las variables desaparecen y no queda ninguna clave guardada.
 
 ### Cómo ejecutar un solo archivo SQL en la nube
@@ -169,7 +173,17 @@ node scripts/ejecutar_sql_nube.cjs scripts/corregir_hora_nube.sql
 ```
 
 Si el archivo termina con un `SELECT`, el script muestra su resultado. No se debe usar para los archivos de
-`basededatos/`: esos los carga `cargar_estructura_nube.cjs`.
+`basededatos/` en una instalación nueva: esos los carga `cargar_estructura_nube.cjs`.
+
+Para actualizar una base que ya tiene datos se ejecuta solo el script nuevo. Con categorías y marcas fueron estos dos
+comandos, **antes** de publicar el backend que usa las tablas:
+
+```
+node scripts/copiar_productos_nube.cjs
+node scripts/ejecutar_sql_nube.cjs ../basededatos/04_categorias_marcas.sql
+```
+
+La copia queda en `backend/respaldos/` y solo incluye la tabla `productos`.
 
 ### Zona horaria
 
@@ -202,6 +216,9 @@ de las guías 9 y 10 que corrige.
 | Paginación real en Clientes e Inventario y contador real en Usuarios | Páginas de 10 en 10 con el buscador sobre toda la lista; contador calculado          | H-1, H-3       |
 | Página inexistente en Ventas y Créditos                              | Si la página pedida ya no existe, se carga la última que sí existe                   | Hallazgo nuevo |
 | Ventas recientes del Dashboard                                       | Título con el número de ventas y enlace al historial completo                        | Hallazgo nuevo |
+| Límites del Vendedor                                                 | No cambia stock, stock mínimo, estado ni límite de crédito                           | Hallazgo nuevo |
+| Surtir respeta el bloqueo de un producto                             | Solo reactiva el producto que estaba en 0                                            | Hallazgo nuevo |
+| Categorías y marcas propias                                          | Tablas, «+ Nueva…» al registrar y administración en Configuración                    | Mejora nueva   |
 
 ## Usuarios de prueba
 
@@ -262,6 +279,14 @@ siga `Activo` (ver la nota **Sesión** más abajo).
 | GET    | `/api/respaldos`                 | Estado de las copias, fecha de la última y listado de las 20 más recientes                                                           | Administrador                                                |
 | POST   | `/api/respaldos`                 | Genera una copia de la base de datos con `mysqldump`                                                                                 | Administrador                                                |
 | GET    | `/api/respaldos/:archivo`        | Descarga una copia (el nombre debe ser el de una copia existente)                                                                    | Administrador                                                |
+| GET    | `/api/categorias`                | Lista las categorías y cuántos productos tiene cada una                                                                              | Administrador y Vendedor                                     |
+| POST   | `/api/categorias`                | Crea una categoría (`nombre`)                                                                                                        | Administrador y Vendedor                                     |
+| PUT    | `/api/categorias/:id`            | Cambia el nombre (también en sus productos)                                                                                          | Administrador                                                |
+| DELETE | `/api/categorias/:id`            | Elimina una categoría sin productos                                                                                                  | Administrador                                                |
+| GET    | `/api/marcas`                    | Lista las marcas y cuántos productos tiene cada una                                                                                  | Administrador y Vendedor                                     |
+| POST   | `/api/marcas`                    | Crea una marca (`nombre`)                                                                                                            | Administrador y Vendedor                                     |
+| PUT    | `/api/marcas/:id`                | Cambia el nombre (también en sus productos)                                                                                          | Administrador                                                |
+| DELETE | `/api/marcas/:id`                | Elimina una marca sin productos                                                                                                      | Administrador                                                |
 
 Notas:
 
@@ -276,6 +301,11 @@ Notas:
   guardado; la pantalla además bloquea el campo. Un cliente registrado por un Vendedor queda con límite 0
   (no puede comprar a crédito hasta que el Administrador lo defina). El Vendedor sí puede cambiar precios,
   surtir y registrar productos nuevos con su stock, stock mínimo y estado.
+- Categorías y marcas: cada una tiene su tabla, con nombre único sin distinguir mayúsculas ni tildes (también
+  «ñ» y «n» se consideran iguales). Al guardar un producto con un nombre que no existe, se crea. El producto guarda
+  el id (`id_categoria`, `id_marca`) y conserva el texto en `categoria` y `marca`, que usan los reportes. La
+  categoría es obligatoria y la marca opcional. No se puede eliminar una que tenga productos. La tarjeta
+  «Categorías» de Inventario cuenta las registradas, tengan productos o no.
 - Todo movimiento de existencias (stock inicial, surtido, venta, anulación o ajuste) queda anotado en el
   historial del producto.
 - En una venta, el servidor toma los precios de la base de datos y calcula el subtotal, el IVA (19 %) y el total.
@@ -346,6 +376,8 @@ Notas:
   acepta nombres con el formato exacto de una copia.
 - Restaurar una copia se hace a mano, con phpMyAdmin: elegir la base `tienda_nueva`, ir a **Importar** y cargar el
   archivo `.sql` descargado. Reemplaza los datos actuales, por eso conviene generar una copia nueva antes.
+  Si la copia es anterior a las categorías y marcas, después de restaurarla hay que cargar de nuevo
+  `04_categorias_marcas.sql`.
 
 Códigos de estado: `200` correcto, `201` creado, `400` datos inválidos, `401` sin sesión, credenciales
 incorrectas o usuario inactivo o eliminado, `403` sin permiso, `404` no encontrado, `409` dato repetido,
