@@ -160,15 +160,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     function actualizarTarjetas(productos) {
         const cantidad = (estado) => productos.filter((p) => p.estado_stock === estado).length;
-        const valores = [
-            productos.length,
-            cantidad("Stock bajo"),
-            cantidad("Agotado"),
-            new Set(productos.map((p) => p.categoria)).size,
-        ];
-        tarjetas.forEach((tarjeta, i) => {
-            tarjeta.textContent = valores[i];
+        const valores = [productos.length, cantidad("Stock bajo"), cantidad("Agotado")];
+        valores.forEach((valor, i) => {
+            tarjetas[i].textContent = valor;
         });
+    }
+
+    // La cuarta tarjeta cuenta las categorías registradas, tengan productos o no
+    async function actualizarTarjetaCategorias() {
+        const respuesta = await llamarApi("/categorias");
+        tarjetas[3].textContent = respuesta.ok ? respuesta.datos.length : "—";
     }
 
     // Productos que coinciden con el buscador (código, nombre y categoría)
@@ -212,6 +213,7 @@ document.addEventListener("DOMContentLoaded", function () {
         }
         todosLosProductos = respuesta.datos;
         actualizarTarjetas(todosLosProductos);
+        actualizarTarjetaCategorias();
         mostrarPagina();
     }
 

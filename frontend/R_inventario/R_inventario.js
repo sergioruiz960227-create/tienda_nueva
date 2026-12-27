@@ -77,6 +77,45 @@ document.addEventListener("DOMContentLoaded", async function () {
     const btnCancelar = document.getElementById("btnCancelar");
     const campoImagen = document.querySelector(".campo-imagen");
 
+    // Última opción de Categoría y Marca: muestra un campo para escribir un nombre nuevo
+    const OPCION_NUEVA = "__nueva__";
+    const nuevos = {
+        categoria: document.getElementById("nuevaCategoria"),
+        marca: document.getElementById("nuevaMarca"),
+    };
+
+    Object.keys(nuevos).forEach((tipo) => {
+        campos[tipo].addEventListener("change", () => {
+            nuevos[tipo].hidden = campos[tipo].value !== OPCION_NUEVA;
+            if (!nuevos[tipo].hidden) {
+                nuevos[tipo].focus();
+            }
+        });
+    });
+
+    function agregarOpcion(select, valor, texto) {
+        const opcion = document.createElement("option");
+        opcion.value = valor;
+        opcion.textContent = texto;
+        select.appendChild(opcion);
+    }
+
+    // Llena una lista con lo guardado en la base de datos y deja "+ Nueva..." al final
+    async function cargarLista(select, ruta, textoNueva) {
+        const respuesta = await llamarApi(ruta);
+        if (respuesta.ok) {
+            respuesta.datos.forEach((fila) => agregarOpcion(select, fila.nombre.toLowerCase(), fila.nombre));
+        } else {
+            alert(respuesta.mensaje || "No se pudieron cargar las categorías y marcas.");
+        }
+        agregarOpcion(select, OPCION_NUEVA, textoNueva);
+    }
+
+    // Lo elegido en la lista o, con "+ Nueva...", lo que se escribió. El servidor crea el nombre si no existe
+    function valorElegido(tipo) {
+        return campos[tipo].value === OPCION_NUEVA ? nuevos[tipo].value.trim() : textoSeleccionado(campos[tipo]);
+    }
+
     // Texto de la opción elegida en una lista desplegable (por ejemplo "Lácteos"), o "" si no hay ninguna
     function textoSeleccionado(select) {
         const opcion = select.options[select.selectedIndex];
@@ -106,8 +145,8 @@ document.addEventListener("DOMContentLoaded", async function () {
     function leerFormulario() {
         return {
             nombre: campos.nombre.value.trim(),
-            categoria: textoSeleccionado(campos.categoria),
-            marca: textoSeleccionado(campos.marca),
+            categoria: valorElegido("categoria"),
+            marca: valorElegido("marca"),
             precio_compra: campos.precioCompra.value === "" ? 0 : Number(campos.precioCompra.value),
             precio_venta: campos.precioVenta.value === "" ? null : Number(campos.precioVenta.value),
             stock_actual: campos.stockActual.value === "" ? 0 : Number(campos.stockActual.value),
@@ -123,7 +162,10 @@ document.addEventListener("DOMContentLoaded", async function () {
             return "Ingrese el nombre del producto.";
         }
         if (datos.categoria === "") {
-            return "Seleccione la categoría.";
+            return "Seleccione la categoría o escriba una nueva.";
+        }
+        if (campos.marca.value === OPCION_NUEVA && datos.marca === "") {
+            return "Escriba el nombre de la nueva marca.";
         }
         if (datos.precio_venta === null) {
             return "Ingrese el precio de venta.";
@@ -233,6 +275,14 @@ document.addEventListener("DOMContentLoaded", async function () {
             alert("Módulo en construcción");
         });
     }
+
+    // Las listas se cargan antes del producto, para poder elegir las suyas
+    btnGuardar.disabled = true;
+    await Promise.all([
+        cargarLista(campos.categoria, "/categorias", "+ Nueva categoría…"),
+        cargarLista(campos.marca, "/marcas", "+ Nueva marca…"),
+    ]);
+    btnGuardar.disabled = false;
 
     if (modoEdicion) {
         prepararModoEdicion();
