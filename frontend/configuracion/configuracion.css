@@ -262,7 +262,8 @@ body {
     color: #334155;
 }
 
-.campo input {
+.campo input,
+.campo select {
     width: 100%;
     padding: 11px 12px;
     min-height: 44px;
@@ -273,7 +274,8 @@ body {
     color: var(--texto-oscuro);
 }
 
-.campo input:focus {
+.campo input:focus,
+.campo select:focus {
     outline: 2px solid var(--verde-principal);
     outline-offset: 1px;
     border-color: var(--verde-principal);
@@ -620,4 +622,34 @@ body {
 
 .form-catalogo {
     margin-bottom: 8px;
+}
+
+/* Actividad */
+.registro {
+    padding: 12px 0;
+    border-top: 1px solid var(--borde);
+    overflow-wrap: anywhere;
+}
+
+.registro:first-child {
+    border-top: none;
+}
+
+.registro-detalle {
+    display: block;
+    font-size: 13px;
+    color: #334155;
+}
+
+.paginacion-actividad {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 12px;
+    text-align: center;
+}
+
+.paginacion-actividad .nota {
+    margin-top: 0;
 }

@@ -56,6 +56,15 @@
                         <button type="button" class="opcion-config" data-seccion="catalogo" id="opcionCatalogo" hidden>
                             Categorías y marcas
                         </button>
+                        <button
+                            type="button"
+                            class="opcion-config"
+                            data-seccion="actividad"
+                            id="opcionActividad"
+                            hidden
+                        >
+                            Actividad
+                        </button>
                         <button type="button" class="opcion-config" data-seccion="sistema">Sistema</button>
                     </nav>
 
@@ -280,6 +289,45 @@
                             <p class="nota">Solo se puede eliminar una categoría o marca sin productos.</p>
                         </section>
 
+                        <!-- ACTIVIDAD (solo Administrador) -->
+                        <section id="seccion-actividad" class="panel-config" aria-labelledby="tituloActividad" hidden>
+                            <article class="tarjeta">
+                                <h2 id="tituloActividad">Actividad de los usuarios</h2>
+                                <form id="formActividad" novalidate>
+                                    <div class="rejilla-campos">
+                                        <div class="campo campo-ancho">
+                                            <label for="actividadUsuario">Usuario</label>
+                                            <select id="actividadUsuario">
+                                                <option value="">Todos</option>
+                                            </select>
+                                        </div>
+                                        <div class="campo">
+                                            <label for="actividadDesde">Desde</label>
+                                            <input type="date" id="actividadDesde" />
+                                        </div>
+                                        <div class="campo">
+                                            <label for="actividadHasta">Hasta</label>
+                                            <input type="date" id="actividadHasta" />
+                                        </div>
+                                    </div>
+                                    <div class="botones-fila">
+                                        <button type="submit" class="btn-accion">Filtrar</button>
+                                        <button type="button" class="btn-ver" id="actividadLimpiar">Limpiar</button>
+                                    </div>
+                                </form>
+                            </article>
+
+                            <article class="tarjeta">
+                                <ul class="lista-copias" id="listaActividad"></ul>
+                                <div class="paginacion-actividad" id="paginacionActividad" hidden>
+                                    <button type="button" class="btn-copia" id="actividadAnterior">Anterior</button>
+                                    <span id="textoPagina" class="nota"></span>
+                                    <button type="button" class="btn-copia" id="actividadSiguiente">Siguiente</button>
+                                </div>
+                                <p class="nota">El historial no se puede editar ni borrar desde el sistema.</p>
+                            </article>
+                        </section>
+
                         <!-- 4. SISTEMA (solo lectura) -->
                         <section id="seccion-sistema" class="panel-config" aria-labelledby="tituloSistema" hidden>
                             <article class="tarjeta">
@@ -327,5 +375,6 @@
         <script src="../js/api.js"></script>
         <script src="configuracion.js"></script>
         <script src="catalogo.js"></script>
+        <script src="actividad.js"></script>
     </body>
 </html>
