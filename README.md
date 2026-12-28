@@ -9,7 +9,7 @@ Aprendiz: Sergio Andrés Ruiz Sanabria.
 
 - **Front-end:** 14 pantallas (HTML, CSS y JavaScript).
 - **API (Node.js, Express y MySQL):** autenticación, usuarios, clientes, productos e inventario, ventas, créditos,
-  reportes, dashboard, configuración y respaldos, ya conectadas con las 14 pantallas del sistema: Login,
+  reportes, dashboard, configuración, respaldos e historial de actividad, ya conectadas con las 14 pantallas del sistema: Login,
   Registro de usuario, Usuarios, Clientes, Registrar Cliente, Inventario, Registrar Producto, Ventas,
   Registrar Venta, Créditos, Registrar Crédito, Reportes, Dashboard y Configuración.
 
@@ -34,7 +34,7 @@ backend/
     controllers/         Lógica de cada módulo
     middlewares/         Verificación de la sesión (token + usuario activo en la base de datos) y del rol
     routes/              Rutas de la API
-    services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos), categorías y marcas
+    services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos), categorías y marcas e historial de actividad
     utils/               Validaciones, respuestas, transacciones y zona horaria compartidas
   scripts/               Utilidades para la base de datos en la nube:
                            cargar_estructura_nube.cjs  carga todos los SQL de basededatos/
@@ -43,7 +43,7 @@ backend/
                            corregir_hora_nube.sql      corrección única de horas ya aplicada (no volver a ejecutar)
   respaldos/             Copias de seguridad generadas (se crea sola y NO se sube a GitHub)
   .env.example           Plantilla de configuración
-basededatos/             Scripts SQL (estructura, datos iniciales, configuración, categorías y marcas)
+basededatos/             Scripts SQL (estructura, datos iniciales, configuración, categorías y marcas, historial de actividad)
 docs/                    Documentación (modelo conceptual y lógico)
 frontend/                Pantallas del sistema
   js/api.js              Sesión y comunicación con la API
@@ -56,11 +56,12 @@ netlify.toml             Configuración de Netlify: reenvía /api/* al backend e
 1. **Requisitos:** Node.js y XAMPP (MySQL).
 2. **Base de datos:** encender MySQL y Apache en XAMPP, abrir phpMyAdmin, ir a **Importar** y cargar,
    en este orden, `basededatos/01_estructura.sql`, `basededatos/02_datos_iniciales.sql`,
-   `basededatos/03_configuracion.sql` y `basededatos/04_categorias_marcas.sql`. El segundo crea los usuarios de prueba y el cliente "Cliente General"; el
+   `basededatos/03_configuracion.sql`, `basededatos/04_categorias_marcas.sql` y `basededatos/05_bitacora.sql`. El segundo crea los usuarios de prueba y el cliente "Cliente General"; el
    tercero crea la tabla `configuracion` (datos de la tienda) y las columnas de último acceso de `usuarios`.
    El cuarto crea las tablas `categorias` y `marcas` y enlaza con ellas los productos; al terminar muestra dos
-   columnas `sin_enlazar` que deben dar 0. Los cuatro se pueden cargar de nuevo sin repetir datos.
-   En una base que ya estaba instalada basta con cargar el cuarto.
+   columnas `sin_enlazar` que deben dar 0. El quinto crea la tabla `bitacora_actividad`
+   (historial de actividad) y muestra `columnas`, que debe dar 8. Los cinco se pueden cargar de nuevo sin repetir datos.
+   En una base que ya estaba instalada basta con cargar los que falten, **antes** de arrancar la versión nueva.
 3. **Configuración:** dentro de `backend/`, crear un archivo `.env` con el contenido de `.env.example`
    y reemplazar `JWT_SECRET` por una frase larga y secreta. Para las copias de seguridad, poner en `MYSQLDUMP_PATH`
    la ruta de `mysqldump.exe` (en XAMPP: `C:\xampp\mysql\bin\mysqldump.exe`). `DB_SSL` se deja en `false` con XAMPP y se pone en `true`
@@ -96,8 +97,10 @@ npm run test:cobertura # además muestra qué porcentaje del código revisan
 | `permisosPorRol.test.js`             | Qué campos protegidos conserva el servidor cuando quien edita no es Administrador                   |
 | `limitesVendedor.test.js`            | Lo que guardan los controladores al editar, registrar o surtir, según el rol                        |
 | `catalogo.test.js`                   | Categorías y marcas: nombres limpios, repetidos, renombrar y eliminar en uso                        |
+| `actividad.test.js`                  | Registro en el historial, fallos que no interrumpen la acción y datos personales sin copiar         |
+| `actividadConsulta.test.js`          | Filtros no válidos, paginación y detalle de la consulta del historial                               |
 
-Las pruebas de `auth`, `ventasServicio`, `creditosServicio` y `limitesVendedor` simulan la base de datos (`jest.mock`),
+Las pruebas de `auth`, `ventasServicio`, `creditosServicio`, `limitesVendedor`, `catalogo` y las dos de actividad simulan la base de datos (`jest.mock`),
 de modo que solo se comprueba la lógica. Las consultas SQL, el resto de los controladores y el front-end se verifican con las
 pruebas de integración (Postman) y con los casos manuales de la evidencia GA9.
 
@@ -124,6 +127,11 @@ Navegador -> Netlify (pantallas) -- /api/* --> Render (API Express) -- SSL --> T
 
 El navegador solo habla con Netlify. Las rutas que empiezan por `/api/` se reenvían a Render, y Render consulta la
 base de datos en TiDB Cloud con conexión segura.
+
+El servidor de Render también entrega las pantallas, así que el sistema completo se puede abrir en
+https://tienda-nueva.onrender.com/index/index.html. Sirve como alternativa si Netlify no ha publicado la última versión
+(en el plan gratuito las publicaciones se pausan cuando se agotan los créditos del ciclo). Si un cambio subido a `main`
+no aparece en Render, revisar **Events** y usar **Manual Deploy → Deploy latest commit**.
 
 ### Variables de entorno en Render
 
@@ -159,7 +167,7 @@ repositorio.
    node scripts/cargar_estructura_nube.cjs
    ```
 3. El script ejecuta uno por uno todos los `.sql` de `basededatos/` (`01_estructura.sql`, `02_datos_iniciales.sql`,
-   `03_configuracion.sql` y `04_categorias_marcas.sql`), que crean la base `tienda_nueva`. Al terminar muestra las tablas y los usuarios creados.
+   `03_configuracion.sql`, `04_categorias_marcas.sql` y `05_bitacora.sql`), que crean la base `tienda_nueva`. Al terminar muestra las tablas y los usuarios creados.
 4. Cerrar la terminal: las variables desaparecen y no queda ninguna clave guardada.
 
 ### Cómo ejecutar un solo archivo SQL en la nube
@@ -184,6 +192,13 @@ node scripts/ejecutar_sql_nube.cjs ../basededatos/04_categorias_marcas.sql
 ```
 
 La copia queda en `backend/respaldos/` y solo incluye la tabla `productos`.
+
+El historial de actividad necesita un solo comando, también **antes** de publicar el backend (antes se sacó una copia
+completa de la base con `mysqldump`):
+
+```
+node scripts/ejecutar_sql_nube.cjs ../basededatos/05_bitacora.sql
+```
 
 ### Zona horaria
 
@@ -219,6 +234,7 @@ de las guías 9 y 10 que corrige.
 | Límites del Vendedor                                                 | No cambia stock, stock mínimo, estado ni límite de crédito                           | Hallazgo nuevo |
 | Surtir respeta el bloqueo de un producto                             | Solo reactiva el producto que estaba en 0                                            | Hallazgo nuevo |
 | Categorías y marcas propias                                          | Tablas, «+ Nueva…» al registrar y administración en Configuración                    | Mejora nueva   |
+| Historial de actividad por usuario                                   | Registro de cada acción y pantalla de consulta para el Administrador                 | Mejora nueva   |
 
 ## Usuarios de prueba
 
@@ -287,6 +303,7 @@ siga `Activo` (ver la nota **Sesión** más abajo).
 | POST   | `/api/marcas`                    | Crea una marca (`nombre`)                                                                                                            | Administrador y Vendedor                                     |
 | PUT    | `/api/marcas/:id`                | Cambia el nombre (también en sus productos)                                                                                          | Administrador                                                |
 | DELETE | `/api/marcas/:id`                | Elimina una marca sin productos                                                                                                      | Administrador                                                |
+| GET    | `/api/actividad`                 | Historial de actividad paginado (filtros: `usuario`, `desde`, `hasta`, `pagina`, `limite`)                                           | Administrador                                                |
 
 Notas:
 
@@ -378,6 +395,14 @@ Notas:
   archivo `.sql` descargado. Reemplaza los datos actuales, por eso conviene generar una copia nueva antes.
   Si la copia es anterior a las categorías y marcas, después de restaurarla hay que cargar de nuevo
   `04_categorias_marcas.sql`.
+
+- Historial de actividad: queda anotado quién hizo qué y cuándo (hora de Colombia): inicio de sesión, ventas y
+  anulaciones, créditos y abonos, productos y surtidos, clientes, categorías y marcas, contraseña, datos de la tienda,
+  usuarios y respaldos. Todo se escribe desde `services/actividadServicio.js`. En las acciones que cambian datos, el
+  registro va en la misma transacción: se guardan los dos o ninguno. Si falla el registro de un inicio de sesión o de
+  un respaldo, la acción continúa. No se guardan contraseñas, y de los datos personales (como teléfono, correo o
+  cédula) solo se anota que cambiaron. El historial no se puede editar ni borrar desde el sistema, y se consulta en
+  Configuración → Actividad (solo Administrador). Por eso un usuario con actividad no se elimina: queda Inactivo.
 
 Códigos de estado: `200` correcto, `201` creado, `400` datos inválidos, `401` sin sesión, credenciales
 incorrectas o usuario inactivo o eliminado, `403` sin permiso, `404` no encontrado, `409` dato repetido,
