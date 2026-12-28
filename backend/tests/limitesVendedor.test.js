@@ -127,6 +127,8 @@ describe('límite de crédito de los clientes', () => {
 
     beforeEach(() => {
         pool.query.mockReset();
+        // Las consultas de la transacción se revisan en la misma simulación
+        conTransaccion.mockImplementation((tarea) => tarea(pool));
     });
 
     test('un cliente registrado por un Vendedor queda con límite 0', async () => {

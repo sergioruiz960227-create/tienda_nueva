@@ -93,10 +93,17 @@ async function listar(req, res) {
     const donde = condiciones.length > 0 ? ` WHERE ${condiciones.join(' AND ')}` : '';
     try {
         const [[conteo]] = await pool.query(`SELECT COUNT(*) AS total FROM (${SELECT_CREDITOS}) t${donde}`, valores);
-        const [filas] = await pool.query(`SELECT * FROM (${SELECT_CREDITOS}) t${donde} `
-            + 'ORDER BY t.id_cuenta DESC LIMIT ? OFFSET ?', [...valores, limite, (pagina - 1) * limite]);
-        return res.json({ ok: true, total: conteo.total, pagina, paginas: Math.max(Math.ceil(conteo.total / limite), 1),
-            datos: filas });
+        const [filas] = await pool.query(
+            `SELECT * FROM (${SELECT_CREDITOS}) t${donde} ` + 'ORDER BY t.id_cuenta DESC LIMIT ? OFFSET ?',
+            [...valores, limite, (pagina - 1) * limite],
+        );
+        return res.json({
+            ok: true,
+            total: conteo.total,
+            pagina,
+            paginas: Math.max(Math.ceil(conteo.total / limite), 1),
+            datos: filas,
+        });
     } catch (error) {
         return errorServidor(res, 'el listado de créditos', error);
     }
@@ -128,9 +135,12 @@ async function obtener(req, res) {
         if (filas.length === 0) {
             return res.status(404).json({ ok: false, mensaje: 'Crédito no encontrado' });
         }
-        const [abonos] = await pool.query('SELECT a.id_abono, a.fecha, a.valor, a.metodo_pago, '
-            + 'u.usuario AS registrado_por FROM abonos a JOIN usuarios u ON u.id_usuario = a.id_usuario '
-            + 'WHERE a.id_cuenta = ? ORDER BY a.fecha DESC, a.id_abono DESC', [id]);
+        const [abonos] = await pool.query(
+            'SELECT a.id_abono, a.fecha, a.valor, a.metodo_pago, ' +
+                'u.usuario AS registrado_por FROM abonos a JOIN usuarios u ON u.id_usuario = a.id_usuario ' +
+                'WHERE a.id_cuenta = ? ORDER BY a.fecha DESC, a.id_abono DESC',
+            [id],
+        );
         return res.json({ ok: true, datos: { ...filas[0], historial_abonos: abonos } });
     } catch (error) {
         return errorServidor(res, 'la consulta de crédito', error);
@@ -146,18 +156,23 @@ async function crear(req, res) {
     } else if (textoValido(cuerpo.fecha_limite) && !fechaValida(cuerpo.fecha_limite)) {
         problema = 'La fecha límite no es válida (use AAAA-MM-DD)';
     }
-    problema = problema || validarValor(cuerpo.valor, 'El valor del crédito', VALOR_MAXIMO)
-        || validarObservaciones(cuerpo.observaciones);
+    problema =
+        problema ||
+        validarValor(cuerpo.valor, 'El valor del crédito', VALOR_MAXIMO) ||
+        validarObservaciones(cuerpo.observaciones);
     if (problema) {
         return res.status(400).json({ ok: false, mensaje: problema });
     }
     try {
-        const credito = await crearCredito({
-            idCliente: Number(cuerpo.id_cliente),
-            valor: leerDinero(cuerpo.valor),
-            fechaLimite: textoValido(cuerpo.fecha_limite) ? cuerpo.fecha_limite.trim() : null,
-            observaciones: opcional(cuerpo.observaciones)
-        });
+        const credito = await crearCredito(
+            {
+                idCliente: Number(cuerpo.id_cliente),
+                valor: leerDinero(cuerpo.valor),
+                fechaLimite: textoValido(cuerpo.fecha_limite) ? cuerpo.fecha_limite.trim() : null,
+                observaciones: opcional(cuerpo.observaciones),
+            },
+            req.usuario.id,
+        );
         return res.status(201).json({ ok: true, mensaje: 'Crédito registrado correctamente', datos: credito });
     } catch (error) {
         return errorServidor(res, 'el registro de crédito', error);
@@ -171,17 +186,22 @@ async function editar(req, res) {
         return undefined;
     }
     const cuerpo = req.body || {};
-    const problema = (!textoValido(cuerpo.fecha_limite) || !fechaValida(cuerpo.fecha_limite)
-        ? 'La fecha límite es obligatoria y debe tener el formato AAAA-MM-DD' : null)
-        || validarObservaciones(cuerpo.observaciones);
+    const problema =
+        (!textoValido(cuerpo.fecha_limite) || !fechaValida(cuerpo.fecha_limite)
+            ? 'La fecha límite es obligatoria y debe tener el formato AAAA-MM-DD'
+            : null) || validarObservaciones(cuerpo.observaciones);
     if (problema) {
         return res.status(400).json({ ok: false, mensaje: problema });
     }
     try {
-        await editarCredito(id, {
-            fechaLimite: cuerpo.fecha_limite.trim(),
-            observaciones: opcional(cuerpo.observaciones)
-        });
+        await editarCredito(
+            id,
+            {
+                fechaLimite: cuerpo.fecha_limite.trim(),
+                observaciones: opcional(cuerpo.observaciones),
+            },
+            req.usuario.id,
+        );
         return res.json({ ok: true, mensaje: 'Crédito actualizado correctamente' });
     } catch (error) {
         return errorServidor(res, 'la edición de crédito', error);
@@ -195,7 +215,7 @@ async function eliminar(req, res) {
         return undefined;
     }
     try {
-        await eliminarCredito(id);
+        await eliminarCredito(id, req.usuario.id);
         return res.json({ ok: true, mensaje: 'Crédito eliminado correctamente' });
     } catch (error) {
         return errorServidor(res, 'la eliminación de crédito', error);
@@ -210,14 +230,18 @@ async function abonar(req, res) {
     }
     const cuerpo = req.body || {};
     const metodoValido = METODOS_ABONO.includes(cuerpo.metodo_pago);
-    const problema = validarValor(cuerpo.valor, 'El valor del abono', VALOR_MAXIMO)
-        || (metodoValido ? null : 'El método de pago debe ser Efectivo, Transferencia o Tarjeta');
+    const problema =
+        validarValor(cuerpo.valor, 'El valor del abono', VALOR_MAXIMO) ||
+        (metodoValido ? null : 'El método de pago debe ser Efectivo, Transferencia o Tarjeta');
     if (problema) {
         return res.status(400).json({ ok: false, mensaje: problema });
     }
     try {
-        const abono = await registrarAbono(id, { valor: leerDinero(cuerpo.valor), metodoPago: cuerpo.metodo_pago },
-            req.usuario.id);
+        const abono = await registrarAbono(
+            id,
+            { valor: leerDinero(cuerpo.valor), metodoPago: cuerpo.metodo_pago },
+            req.usuario.id,
+        );
         const mensaje = abono.pagado ? 'Abono registrado. El crédito quedó pagado' : 'Abono registrado correctamente';
         return res.status(201).json({ ok: true, mensaje, datos: abono });
     } catch (error) {

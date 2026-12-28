@@ -2,6 +2,8 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { pool } = require('../config/db');
+const { conTransaccion } = require('../utils/transaccion');
+const { registrarActividad, registrarActividadSinFallar } = require('../services/actividadServicio');
 const { textoValido, opcional, correoValido, fechaValida } = require('../utils/validaciones');
 const { RONDAS_CIFRADO, LONGITUD_MINIMA_CONTRASENA } = require('../utils/constantes');
 
@@ -20,7 +22,7 @@ function definirRol(req) {
 }
 
 // Guarda el usuario en la base de datos con la contraseña ya cifrada
-async function insertarUsuario(cuerpo, rol, hash) {
+async function insertarUsuario(conexion, cuerpo, rol, hash) {
     const sql =
         'INSERT INTO usuarios (nombres, apellidos, cedula, fecha_nacimiento, correo, telefono, ' +
         'usuario, contrasena, rol) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
@@ -35,7 +37,7 @@ async function insertarUsuario(cuerpo, rol, hash) {
         hash,
         rol,
     ];
-    const [resultado] = await pool.query(sql, datos);
+    const [resultado] = await conexion.query(sql, datos);
     return resultado.insertId;
 }
 
@@ -57,7 +59,20 @@ async function registrar(req, res) {
     }
     try {
         const hash = await bcrypt.hash(cuerpo.contrasena, RONDAS_CIFRADO);
-        const id = await insertarUsuario(cuerpo, definirRol(req), hash);
+        const rol = definirRol(req);
+        const id = await conTransaccion(async (conexion) => {
+            const nuevo = await insertarUsuario(conexion, cuerpo, rol, hash);
+            // En el registro público no hay sesión: la acción queda a nombre del propio usuario nuevo
+            await registrarActividad(conexion, {
+                idUsuario: req.usuario ? req.usuario.id : nuevo,
+                modulo: 'Usuarios',
+                accion: 'Crear',
+                entidad: 'usuario',
+                idEntidad: nuevo,
+                detalle: { usuario: cuerpo.usuario.trim(), rol },
+            });
+            return nuevo;
+        });
         return res.status(201).json({ ok: true, mensaje: 'Usuario registrado correctamente', id });
     } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') {
@@ -106,6 +121,13 @@ async function iniciarSesion(req, res) {
             return res.status(403).json({ ok: false, mensaje: 'Usuario inactivo' });
         }
         await registrarAcceso(fila.id_usuario);
+        await registrarActividadSinFallar({
+            idUsuario: fila.id_usuario,
+            modulo: 'Sesión',
+            accion: 'Iniciar sesión',
+            entidad: 'usuario',
+            idEntidad: fila.id_usuario,
+        });
         const perfil = {
             id: fila.id_usuario,
             nombres: fila.nombres,

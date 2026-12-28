@@ -5,6 +5,7 @@ const { textoValido, opcional, idValido } = require('../utils/validaciones');
 const { errorServidor } = require('../utils/respuestas');
 const { stockPermitido, stockMinimoPermitido, estadoPermitido } = require('../utils/permisosPorRol');
 const { resolver } = require('../services/catalogoServicio');
+const { registrarActividad, cambios } = require('../services/actividadServicio');
 
 const ESTADOS = ['Disponible', 'Agotado'];
 const MAXIMO_DECIMAL = 9999999999.99;
@@ -166,10 +167,38 @@ function normalizar(cuerpo) {
 }
 
 // Cambia la categoría y la marca escritas por las guardadas en sus tablas (las crea si son nuevas)
-async function enlazarCatalogo(conexion, p) {
+async function enlazarCatalogo(conexion, p, idUsuario) {
     const categoria = await resolver(conexion, 'categoria', p.categoria);
     const marca = await resolver(conexion, 'marca', p.marca);
+    // Las que se crean al guardar un producto también quedan en el historial
+    for (const [entidad, creada] of [
+        ['categoria', categoria],
+        ['marca', marca],
+    ]) {
+        if (creada.nueva) {
+            await registrarActividad(conexion, {
+                idUsuario,
+                modulo: 'Inventario',
+                accion: 'Crear',
+                entidad,
+                idEntidad: creada.id,
+                detalle: { nombre: creada.nombre },
+            });
+        }
+    }
     return { ...p, categoria: categoria.nombre, idCategoria: categoria.id, marca: marca.nombre, idMarca: marca.id };
+}
+
+// Anota en el historial de actividad una acción sobre un producto
+function anotar(conexion, idUsuario, accion, idProducto, detalle) {
+    return registrarActividad(conexion, {
+        idUsuario,
+        modulo: 'Inventario',
+        accion,
+        entidad: 'producto',
+        idEntidad: idProducto,
+        detalle,
+    });
 }
 
 // Registra una entrada o salida en el historial de movimientos del inventario
@@ -200,7 +229,7 @@ async function crear(req, res) {
             const sql =
                 'INSERT INTO productos (nombre, descripcion, categoria, marca, precio_compra, precio_venta, ' +
                 'stock_actual, stock_minimo, estado, id_categoria, id_marca) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)';
-            const enlazado = await enlazarCatalogo(conexion, p);
+            const enlazado = await enlazarCatalogo(conexion, p, req.usuario.id);
             const estado = p.stockActual === 0 ? 'Agotado' : p.estado;
             const [resultado] = await conexion.query(sql, [
                 p.nombre,
@@ -224,6 +253,11 @@ async function crear(req, res) {
                     cantidad: p.stockActual,
                 });
             }
+            await anotar(conexion, req.usuario.id, 'Crear', resultado.insertId, {
+                nombre: p.nombre,
+                precio_venta: p.precioVenta,
+                stock_actual: p.stockActual,
+            });
             return resultado.insertId;
         });
         return res.status(201).json({ ok: true, mensaje: 'Producto registrado correctamente', id });
@@ -245,7 +279,8 @@ function estadoFinal(anterior, nuevoStock, estadoPedido) {
 // (utils/permisosPorRol.js)
 async function aplicarEdicion(conexion, id, p, idUsuario, rol) {
     const [filas] = await conexion.query(
-        'SELECT stock_actual, stock_minimo, estado FROM productos WHERE id_producto = ? FOR UPDATE',
+        'SELECT nombre, precio_compra, precio_venta, stock_actual, stock_minimo, estado, categoria, marca ' +
+            'FROM productos WHERE id_producto = ? FOR UPDATE',
         [id],
     );
     if (filas.length === 0) {
@@ -254,7 +289,8 @@ async function aplicarEdicion(conexion, id, p, idUsuario, rol) {
     const stockFinal = stockPermitido(rol, p.stockActual, filas[0].stock_actual);
     const minimoFinal = stockMinimoPermitido(rol, p.stockMinimo, filas[0].stock_minimo);
     const estadoElegido = estadoPermitido(rol, p.estado, filas[0].estado);
-    const enlazado = await enlazarCatalogo(conexion, p);
+    const enlazado = await enlazarCatalogo(conexion, p, idUsuario);
+    const estadoNuevo = estadoFinal(filas[0], stockFinal, estadoElegido);
     const sql =
         'UPDATE productos SET nombre = ?, descripcion = ?, categoria = ?, marca = ?, precio_compra = ?, ' +
         'precio_venta = ?, stock_actual = ?, stock_minimo = ?, estado = ?, id_categoria = ?, id_marca = ? ' +
@@ -268,7 +304,7 @@ async function aplicarEdicion(conexion, id, p, idUsuario, rol) {
         p.precioVenta,
         stockFinal,
         minimoFinal,
-        estadoFinal(filas[0], stockFinal, estadoElegido),
+        estadoNuevo,
         enlazado.idCategoria,
         enlazado.idMarca,
         id,
@@ -283,6 +319,17 @@ async function aplicarEdicion(conexion, id, p, idUsuario, rol) {
             cantidad: Math.abs(diferencia),
         });
     }
+    const despues = {
+        nombre: p.nombre,
+        precio_compra: p.precioCompra,
+        precio_venta: p.precioVenta,
+        stock_actual: stockFinal,
+        stock_minimo: minimoFinal,
+        estado: estadoNuevo,
+        categoria: enlazado.categoria,
+        marca: enlazado.marca,
+    };
+    await anotar(conexion, idUsuario, 'Editar', id, { nombre: p.nombre, cambios: cambios(filas[0], despues) });
     return true;
 }
 
@@ -312,7 +359,7 @@ async function actualizar(req, res) {
 // a propósito: se conserva hasta que el Administrador lo reactive al editarlo.
 async function aplicarSurtido(conexion, id, cantidad, precioCompra, idUsuario) {
     const [filas] = await conexion.query(
-        'SELECT stock_actual, precio_compra, estado FROM productos WHERE id_producto = ? ' + 'FOR UPDATE',
+        'SELECT nombre, stock_actual, precio_compra, estado FROM productos WHERE id_producto = ? ' + 'FOR UPDATE',
         [id],
     );
     if (filas.length === 0) {
@@ -320,13 +367,20 @@ async function aplicarSurtido(conexion, id, cantidad, precioCompra, idUsuario) {
     }
     const nuevoStock = filas[0].stock_actual + cantidad;
     const estado = filas[0].stock_actual === 0 ? 'Disponible' : filas[0].estado;
+    const precioFinal = precioCompra === null ? filas[0].precio_compra : precioCompra;
     await conexion.query('UPDATE productos SET stock_actual = ?, precio_compra = ?, estado = ? WHERE id_producto = ?', [
         nuevoStock,
-        precioCompra === null ? filas[0].precio_compra : precioCompra,
+        precioFinal,
         estado,
         id,
     ]);
     await registrarMovimiento(conexion, { idProducto: id, idUsuario, tipo: 'Entrada', motivo: 'Surtido', cantidad });
+    const despues = { stock_actual: nuevoStock, precio_compra: precioFinal, estado };
+    await anotar(conexion, idUsuario, 'Surtir', id, {
+        nombre: filas[0].nombre,
+        cantidad,
+        cambios: cambios(filas[0], despues),
+    });
     return { stock: nuevoStock, estado };
 }
 
@@ -388,9 +442,17 @@ async function eliminar(req, res) {
     }
     try {
         const eliminado = await conTransaccion(async (conexion) => {
+            const [filas] = await conexion.query(
+                'SELECT nombre, precio_venta, stock_actual FROM productos WHERE id_producto = ? FOR UPDATE',
+                [id],
+            );
+            if (filas.length === 0) {
+                return false;
+            }
             await conexion.query('DELETE FROM movimientos_inventario WHERE id_producto = ?', [id]);
-            const [resultado] = await conexion.query('DELETE FROM productos WHERE id_producto = ?', [id]);
-            return resultado.affectedRows > 0;
+            await conexion.query('DELETE FROM productos WHERE id_producto = ?', [id]);
+            await anotar(conexion, req.usuario.id, 'Eliminar', id, { ...filas[0] });
+            return true;
         });
         if (!eliminado) {
             return res.status(404).json({ ok: false, mensaje: 'Producto no encontrado' });

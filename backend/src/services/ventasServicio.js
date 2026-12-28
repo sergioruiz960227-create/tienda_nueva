@@ -2,6 +2,7 @@
 // Cada operación se ejecuta dentro de una transacción: o se guarda todo, o no se guarda nada.
 const { randomBytes } = require('crypto');
 const { conTransaccion } = require('../utils/transaccion');
+const { registrarActividad } = require('./actividadServicio');
 const { ErrorNegocio } = require('../utils/respuestas');
 
 const TASA_IVA = 0.19;
@@ -189,6 +190,19 @@ async function registrarVenta(datos, idUsuario) {
                 total: totales.total,
             });
         }
+        await registrarActividad(conexion, {
+            idUsuario,
+            modulo: 'Ventas',
+            accion: 'Registrar',
+            entidad: 'venta',
+            idEntidad: venta.id,
+            detalle: {
+                factura: venta.numeroFactura,
+                id_cliente: cliente.id_cliente,
+                metodo_pago: datos.metodoPago,
+                total: totales.total,
+            },
+        });
         return { id: venta.id, numero_factura: venta.numeroFactura, ...totales, estado };
     });
 }
@@ -228,7 +242,10 @@ async function devolverStock(conexion, idVenta, idUsuario) {
 // Anula una venta: devuelve el stock, elimina su cuenta por cobrar (si no tiene abonos) y la marca como Anulada
 async function anularVenta(idVenta, idUsuario) {
     return conTransaccion(async (conexion) => {
-        const [ventas] = await conexion.query('SELECT estado FROM ventas WHERE id_venta = ? FOR UPDATE', [idVenta]);
+        const [ventas] = await conexion.query(
+            'SELECT estado, numero_factura, total FROM ventas WHERE id_venta = ? FOR UPDATE',
+            [idVenta],
+        );
         if (ventas.length === 0) {
             throw new ErrorNegocio(404, 'Venta no encontrada');
         }
@@ -249,6 +266,18 @@ async function anularVenta(idVenta, idUsuario) {
         await devolverStock(conexion, idVenta, idUsuario);
         await conexion.query('DELETE FROM cuentas_cobrar WHERE id_venta = ?', [idVenta]);
         await conexion.query("UPDATE ventas SET estado = 'Anulada' WHERE id_venta = ?", [idVenta]);
+        await registrarActividad(conexion, {
+            idUsuario,
+            modulo: 'Ventas',
+            accion: 'Anular',
+            entidad: 'venta',
+            idEntidad: idVenta,
+            detalle: {
+                factura: ventas[0].numero_factura,
+                total: ventas[0].total,
+                cambios: { estado: { antes: ventas[0].estado, despues: 'Anulada' } },
+            },
+        });
     });
 }
 

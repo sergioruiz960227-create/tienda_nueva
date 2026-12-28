@@ -26,7 +26,11 @@ test('limpiarNombre quita los espacios sobrantes', () => {
 
 test('resolver devuelve el nombre que ya estaba guardado', async () => {
     const conexion = { query: jest.fn().mockResolvedValue([[{ id: 2, nombre: 'Lácteos' }]]) };
-    await expect(resolver(conexion, 'categoria', ' lacteos ')).resolves.toEqual({ id: 2, nombre: 'Lácteos' });
+    await expect(resolver(conexion, 'categoria', ' lacteos ')).resolves.toEqual({
+        id: 2,
+        nombre: 'Lácteos',
+        nueva: false,
+    });
     expect(conexion.query.mock.calls[0]).toEqual(['INSERT IGNORE INTO categorias (nombre) VALUES (?)', ['lacteos']]);
 });
 
@@ -44,24 +48,25 @@ test.each(['', '   ', 'x'.repeat(51)])('rechaza el nombre no válido «%s»', as
 });
 
 test('crear una categoría repetida responde 409', async () => {
-    pool.query.mockRejectedValue(errorBase('ER_DUP_ENTRY'));
+    conTransaccion.mockRejectedValueOnce(errorBase('ER_DUP_ENTRY'));
     const res = respuesta();
     await categorias.crear({ body: { nombre: 'Aseo' } }, res);
     expect(res.status).toHaveBeenCalledWith(409);
 });
 
 test('renombrar cambia también los productos que la usan', async () => {
-    const conexion = { query: jest.fn().mockResolvedValue([{ affectedRows: 1 }]) };
+    const conexion = { query: jest.fn().mockResolvedValue([[{ nombre: 'Aseo' }]]) };
     conTransaccion.mockImplementation((tarea) => tarea(conexion));
-    await categorias.renombrar({ params: { id: '3' }, body: { nombre: 'Aseo hogar' } }, respuesta());
-    expect(conexion.query).toHaveBeenLastCalledWith('UPDATE productos SET categoria = ? WHERE id_categoria = ?', [
+    const req = { params: { id: '3' }, body: { nombre: 'Aseo hogar' }, usuario: { id: 1 } };
+    await categorias.renombrar(req, respuesta());
+    expect(conexion.query).toHaveBeenCalledWith('UPDATE productos SET categoria = ? WHERE id_categoria = ?', [
         'Aseo hogar',
         '3',
     ]);
 });
 
 test('no se puede eliminar una categoría con productos', async () => {
-    pool.query.mockRejectedValue(errorBase('ER_ROW_IS_REFERENCED_2'));
+    conTransaccion.mockRejectedValueOnce(errorBase('ER_ROW_IS_REFERENCED_2'));
     const res = respuesta();
     await categorias.eliminar({ params: { id: '1' } }, res);
     expect(res.status).toHaveBeenCalledWith(409);

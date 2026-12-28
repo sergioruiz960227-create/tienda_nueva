@@ -1,6 +1,18 @@
 // Controlador de respaldos: lista, genera y descarga copias de la base de datos (solo Administrador)
 const respaldos = require('../services/respaldosServicio');
+const { registrarActividadSinFallar } = require('../services/actividadServicio');
 const { ErrorNegocio, errorServidor } = require('../utils/respuestas');
+
+// Anota en el historial una acción sobre las copias (contienen todos los datos de la tienda)
+function anotar(req, accion, archivo) {
+    return registrarActividadSinFallar({
+        idUsuario: req.usuario.id,
+        modulo: 'Respaldos',
+        accion,
+        entidad: 'respaldo',
+        detalle: { archivo },
+    });
+}
 
 // GET /api/respaldos: estado, última copia y listado de copias
 async function listar(req, res) {
@@ -16,6 +28,7 @@ async function listar(req, res) {
 async function generar(req, res) {
     try {
         const copia = await respaldos.generar();
+        await anotar(req, 'Generar copia', copia.archivo);
         return res.status(201).json({ ok: true, mensaje: 'Copia generada correctamente', datos: copia });
     } catch (error) {
         return errorServidor(res, 'la generación del respaldo', error);
@@ -29,6 +42,7 @@ async function descargar(req, res) {
         if (!(await respaldos.existeCopia(nombre))) {
             throw new ErrorNegocio(404, 'Copia no encontrada');
         }
+        await anotar(req, 'Descargar copia', nombre);
         // "root" fija la carpeta de donde se puede leer; el archivo se envía como descarga y sin memoria del navegador
         const opciones = { root: respaldos.DIRECTORIO, headers: { 'Cache-Control': 'no-store' } };
         return res.download(nombre, nombre, opciones, (error) => {

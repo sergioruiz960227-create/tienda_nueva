@@ -9,7 +9,7 @@ function limpiarNombre(valor) {
     return typeof valor === 'string' ? valor.trim().replace(/\s+/g, ' ') : '';
 }
 
-// Devuelve { id, nombre } de la categoría o marca con ese nombre y la crea si no existe.
+// Devuelve { id, nombre, nueva } de la categoría o marca con ese nombre y la crea si no existe.
 // La base compara sin distinguir mayúsculas ni tildes, así "lacteos" encuentra "Lácteos".
 // Sin nombre (un producto sin marca) devuelve { id: null, nombre: null }.
 async function resolver(conexion, tipo, valor) {
@@ -18,12 +18,13 @@ async function resolver(conexion, tipo, valor) {
     if (!nombre) {
         return { id: null, nombre: null };
     }
-    await conexion.query(`INSERT IGNORE INTO ${tabla} (nombre) VALUES (?)`, [nombre]);
+    const [insercion] = await conexion.query(`INSERT IGNORE INTO ${tabla} (nombre) VALUES (?)`, [nombre]);
     // FOR UPDATE: lee también lo que otra persona acabe de guardar con el mismo nombre
     const [filas] = await conexion.query(`SELECT ${id} AS id, nombre FROM ${tabla} WHERE nombre = ? FOR UPDATE`, [
         nombre,
     ]);
-    return filas[0];
+    // affectedRows es 1 solo cuando el nombre no existía y se acaba de crear
+    return { ...filas[0], nueva: insercion?.affectedRows === 1 };
 }
 
 module.exports = { TIPOS, limpiarNombre, resolver };

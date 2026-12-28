@@ -1,6 +1,8 @@
 // Controlador de Configuración: datos de la tienda, cuenta del usuario, cambio de contraseña y datos del sistema
 const bcrypt = require('bcryptjs');
 const { pool } = require('../config/db');
+const { conTransaccion } = require('../utils/transaccion');
+const { registrarActividad, cambios } = require('../services/actividadServicio');
 const { ErrorNegocio, errorServidor } = require('../utils/respuestas');
 const { textoValido, opcional, correoValido } = require('../utils/validaciones');
 const {
@@ -144,7 +146,18 @@ async function actualizarTienda(req, res) {
             'nombre = VALUES(nombre), nit = VALUES(nit), telefono = VALUES(telefono), ' +
             'direccion = VALUES(direccion), correo = VALUES(correo), actualizado_por = VALUES(actualizado_por), ' +
             'fecha_actualizacion = NOW()';
-        await pool.query(sql, [datos.nombre, datos.nit, datos.telefono, datos.direccion, datos.correo, req.usuario.id]);
+        const anterior = await leerTienda();
+        const valores = [datos.nombre, datos.nit, datos.telefono, datos.direccion, datos.correo, req.usuario.id];
+        await conTransaccion(async (conexion) => {
+            await conexion.query(sql, valores);
+            await registrarActividad(conexion, {
+                idUsuario: req.usuario.id,
+                modulo: 'Configuración',
+                accion: 'Editar',
+                entidad: 'tienda',
+                detalle: { cambios: cambios(anterior, datos) },
+            });
+        });
         return res
             .status(200)
             .json({ ok: true, mensaje: 'Datos de la tienda guardados correctamente', datos: await leerTienda() });
@@ -190,7 +203,16 @@ async function cambiarContrasena(req, res) {
             throw new ErrorNegocio(400, 'La contraseña nueva debe ser distinta de la actual');
         }
         const hash = await bcrypt.hash(nueva, RONDAS_CIFRADO);
-        await pool.query('UPDATE usuarios SET contrasena = ? WHERE id_usuario = ?', [hash, req.usuario.id]);
+        await conTransaccion(async (conexion) => {
+            await conexion.query('UPDATE usuarios SET contrasena = ? WHERE id_usuario = ?', [hash, req.usuario.id]);
+            await registrarActividad(conexion, {
+                idUsuario: req.usuario.id,
+                modulo: 'Configuración',
+                accion: 'Cambiar contraseña',
+                entidad: 'usuario',
+                idEntidad: req.usuario.id,
+            });
+        });
         return res.status(200).json({ ok: true, mensaje: 'Contraseña actualizada correctamente' });
     } catch (error) {
         return errorServidor(res, 'el cambio de contraseña', error);

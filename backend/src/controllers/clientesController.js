@@ -1,5 +1,7 @@
 // Controlador de clientes: consulta, registro, edición y eliminación
 const { pool } = require('../config/db');
+const { conTransaccion } = require('../utils/transaccion');
+const { registrarActividad, cambios } = require('../services/actividadServicio');
 const { textoValido, opcional, correoValido, idValido } = require('../utils/validaciones');
 const { CLIENTE_GENERAL } = require('../utils/constantes');
 const { errorServidor } = require('../utils/respuestas');
@@ -10,6 +12,20 @@ const ESTADOS = ['Activo', 'Inactivo'];
 const LIMITE_MAXIMO_CREDITO = 9999999999.99;
 // Longitud máxima de cada campo de texto (la misma de la base de datos)
 const LONGITUDES = { nombre: 150, telefono: 20, correo: 100, direccion: 200, ciudad: 80 };
+// Columnas en el mismo orden en que las entrega valoresCliente
+const COLUMNAS_EDITABLES = [
+    'nombre',
+    'telefono',
+    'correo',
+    'direccion',
+    'ciudad',
+    'tipo_cliente',
+    'limite_credito',
+    'estado',
+    'observaciones',
+];
+// Datos personales: en el historial se anota que cambiaron, sin copiar sus valores
+const DATOS_PERSONALES = ['telefono', 'correo', 'direccion', 'ciudad', 'observaciones'];
 
 // Consulta base: el cliente con su última compra, su saldo pendiente y si está en mora
 const SELECT_CLIENTES = `
@@ -139,6 +155,18 @@ function esClienteGeneral(nombre) {
     return textoValido(nombre) && nombre.trim().toLowerCase() === CLIENTE_GENERAL.toLowerCase();
 }
 
+// Anota en el historial una acción sobre un cliente
+function anotar(conexion, req, accion, idCliente, detalle) {
+    return registrarActividad(conexion, {
+        idUsuario: req.usuario.id,
+        modulo: 'Clientes',
+        accion,
+        entidad: 'cliente',
+        idEntidad: idCliente,
+        detalle,
+    });
+}
+
 // POST /api/clientes: registra un cliente
 async function crear(req, res) {
     const cuerpo = req.body || {};
@@ -155,7 +183,14 @@ async function crear(req, res) {
             'limite_credito, estado, observaciones) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)';
         // Un cliente registrado por un Vendedor queda sin crédito (límite 0) hasta que el Administrador lo defina
         const limite = limiteCreditoPermitido(req.usuario.rol, leerLimite(cuerpo.limite_credito), 0);
-        const [resultado] = await pool.query(sql, valoresCliente(cuerpo, limite));
+        const resultado = await conTransaccion(async (conexion) => {
+            const [insercion] = await conexion.query(sql, valoresCliente(cuerpo, limite));
+            await anotar(conexion, req, 'Crear', insercion.insertId, {
+                nombre: cuerpo.nombre.trim(),
+                limite_credito: limite,
+            });
+            return insercion;
+        });
         return res.status(201).json({ ok: true, mensaje: 'Cliente registrado correctamente', id: resultado.insertId });
     } catch (error) {
         return errorServidor(res, 'el registro de cliente', error);
@@ -187,7 +222,15 @@ async function actualizar(req, res) {
         // Un Vendedor no puede cambiar el límite de crédito: se conserva el que está guardado
         const pedido = leerLimite(cuerpo.limite_credito);
         const limite = limiteCreditoPermitido(req.usuario.rol, pedido, actual.limite_credito);
-        await pool.query(sql, [...valoresCliente(cuerpo, limite), id]);
+        const valores = valoresCliente(cuerpo, limite);
+        const despues = Object.fromEntries(COLUMNAS_EDITABLES.map((columna, i) => [columna, valores[i]]));
+        await conTransaccion(async (conexion) => {
+            await conexion.query(sql, [...valores, id]);
+            await anotar(conexion, req, 'Editar', id, {
+                nombre: despues.nombre,
+                cambios: cambios(actual, despues, DATOS_PERSONALES),
+            });
+        });
         return res.json({ ok: true, mensaje: 'Cliente actualizado correctamente' });
     } catch (error) {
         return errorServidor(res, 'la edición de cliente', error);
@@ -195,8 +238,12 @@ async function actualizar(req, res) {
 }
 
 // Si el cliente ya tiene ventas o créditos no se puede borrar: se desactiva para conservar el historial
-async function desactivar(id, res) {
-    await pool.query("UPDATE clientes SET estado = 'Inactivo' WHERE id_cliente = ?", [id]);
+async function desactivar(req, res, nombre) {
+    const { id } = req.params;
+    await conTransaccion(async (conexion) => {
+        await conexion.query("UPDATE clientes SET estado = 'Inactivo' WHERE id_cliente = ?", [id]);
+        await anotar(conexion, req, 'Desactivar', id, { nombre });
+    });
     return res.json({
         ok: true,
         desactivado: true,
@@ -210,19 +257,27 @@ async function eliminar(req, res) {
     if (!idValido(id)) {
         return res.status(400).json({ ok: false, mensaje: 'El id del cliente no es válido' });
     }
+    let actual = null;
     try {
-        const actual = await buscarPorId(id);
+        actual = await buscarPorId(id);
         if (actual && esClienteGeneral(actual.nombre)) {
             return res.status(409).json({ ok: false, mensaje: `El ${CLIENTE_GENERAL} no se puede eliminar` });
         }
-        const [resultado] = await pool.query('DELETE FROM clientes WHERE id_cliente = ?', [id]);
-        if (resultado.affectedRows === 0) {
+        if (!actual) {
             return res.status(404).json({ ok: false, mensaje: 'Cliente no encontrado' });
         }
+        await conTransaccion(async (conexion) => {
+            await conexion.query('DELETE FROM clientes WHERE id_cliente = ?', [id]);
+            await anotar(conexion, req, 'Eliminar', id, { nombre: actual.nombre });
+        });
         return res.json({ ok: true, mensaje: 'Cliente eliminado correctamente' });
     } catch (error) {
         if (error.code === 'ER_ROW_IS_REFERENCED_2') {
-            return desactivar(id, res);
+            try {
+                return await desactivar(req, res, actual.nombre);
+            } catch (errorDesactivar) {
+                return errorServidor(res, 'la desactivación de cliente', errorDesactivar);
+            }
         }
         return errorServidor(res, 'la eliminación de cliente', error);
     }

@@ -3,11 +3,30 @@ const { pool } = require('../config/db');
 const { conTransaccion } = require('../utils/transaccion');
 const { ErrorNegocio, errorServidor } = require('../utils/respuestas');
 const { TIPOS, limpiarNombre } = require('../services/catalogoServicio');
+const { registrarActividad } = require('../services/actividadServicio');
 
 // Crea el controlador de una de las dos listas: 'categoria' o 'marca'
 function crearControlador(tipo) {
     const { tabla, id, columna, largo, titulo } = TIPOS[tipo];
     const repetido = `${titulo} ya existe`;
+
+    // Anota en el historial una acción sobre esta lista
+    function anotar(conexion, req, accion, idEntidad, detalle) {
+        return registrarActividad(conexion, {
+            idUsuario: req.usuario.id,
+            modulo: 'Inventario',
+            accion,
+            entidad: tipo,
+            idEntidad,
+            detalle,
+        });
+    }
+
+    // Lee el nombre guardado y bloquea la fila; devuelve null si no existe
+    async function nombreActual(conexion, idPedido) {
+        const [filas] = await conexion.query(`SELECT nombre FROM ${tabla} WHERE ${id} = ? FOR UPDATE`, [idPedido]);
+        return filas[0] ? filas[0].nombre : null;
+    }
 
     // Devuelve el mensaje de error del nombre o del id, o null si están bien
     function revisar(nombre, idPedido) {
@@ -46,7 +65,11 @@ function crearControlador(tipo) {
             return res.status(400).json({ ok: false, mensaje: problema });
         }
         try {
-            const [resultado] = await pool.query(`INSERT INTO ${tabla} (nombre) VALUES (?)`, [nombre]);
+            const resultado = await conTransaccion(async (conexion) => {
+                const [insercion] = await conexion.query(`INSERT INTO ${tabla} (nombre) VALUES (?)`, [nombre]);
+                await anotar(conexion, req, 'Crear', insercion.insertId, { nombre });
+                return insercion;
+            });
             return res
                 .status(201)
                 .json({ ok: true, mensaje: 'Guardado correctamente', id: resultado.insertId, nombre });
@@ -64,13 +87,14 @@ function crearControlador(tipo) {
         }
         try {
             await conTransaccion(async (conexion) => {
-                const [resultado] = await conexion.query(`UPDATE ${tabla} SET nombre = ? WHERE ${id} = ?`, [
-                    nombre,
-                    req.params.id,
-                ]);
-                if (resultado.affectedRows === 0) {
+                const anterior = await nombreActual(conexion, req.params.id);
+                if (anterior === null) {
                     throw new ErrorNegocio(404, 'No encontrado');
                 }
+                await conexion.query(`UPDATE ${tabla} SET nombre = ? WHERE ${id} = ?`, [nombre, req.params.id]);
+                await anotar(conexion, req, 'Renombrar', req.params.id, {
+                    cambios: { nombre: { antes: anterior, despues: nombre } },
+                });
                 await conexion.query(`UPDATE productos SET ${columna} = ? WHERE ${id} = ?`, [nombre, req.params.id]);
             });
             return res.json({ ok: true, mensaje: 'Nombre actualizado correctamente' });
@@ -86,10 +110,14 @@ function crearControlador(tipo) {
         }
         const enUso = `${titulo} tiene productos y no se puede eliminar`;
         try {
-            const [resultado] = await pool.query(`DELETE FROM ${tabla} WHERE ${id} = ?`, [req.params.id]);
-            if (resultado.affectedRows === 0) {
-                return res.status(404).json({ ok: false, mensaje: 'No encontrado' });
-            }
+            await conTransaccion(async (conexion) => {
+                const anterior = await nombreActual(conexion, req.params.id);
+                if (anterior === null) {
+                    throw new ErrorNegocio(404, 'No encontrado');
+                }
+                await conexion.query(`DELETE FROM ${tabla} WHERE ${id} = ?`, [req.params.id]);
+                await anotar(conexion, req, 'Eliminar', req.params.id, { nombre: anterior });
+            });
             return res.json({ ok: true, mensaje: 'Eliminado correctamente' });
         } catch (error) {
             // La llave foránea de productos rechaza el borrado
