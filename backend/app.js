@@ -13,6 +13,7 @@ const reportesRoutes = require('./src/routes/reportesRoutes');
 const dashboardRoutes = require('./src/routes/dashboardRoutes');
 const configuracionRoutes = require('./src/routes/configuracionRoutes');
 const respaldosRoutes = require('./src/routes/respaldosRoutes');
+const actividadRoutes = require('./src/routes/actividadRoutes');
 const { crearRutas } = require('./src/routes/catalogoRoutes');
 
 const app = express();
@@ -49,6 +50,7 @@ app.use('/api/reportes', reportesRoutes);
 app.use('/api/dashboard', dashboardRoutes);
 app.use('/api/configuracion', configuracionRoutes);
 app.use('/api/respaldos', respaldosRoutes);
+app.use('/api/actividad', actividadRoutes);
 app.use('/api/categorias', crearRutas('categoria'));
 app.use('/api/marcas', crearRutas('marca'));
 
