@@ -35,6 +35,11 @@ function borrarSesion() {
 
 // ---------- Comunicación con la API ----------
 
+// Indica si el sistema se abrió desde la versión publicada (Netlify o Render) y no desde el equipo local
+function esVersionEnInternet() {
+    return [".netlify.app", ".onrender.com"].some((dominio) => window.location.hostname.endsWith(dominio));
+}
+
 // Envía una petición a la API y devuelve { estado, ok, mensaje, ... } sin lanzar errores
 async function llamarApi(ruta, metodo = "GET", cuerpo = null) {
     const sesion = leerSesion();
@@ -50,15 +55,18 @@ async function llamarApi(ruta, metodo = "GET", cuerpo = null) {
     try {
         respuesta = await fetch(`${API_URL}${ruta}`, opciones);
     } catch (error) {
-        return { estado: 0, ok: false, mensaje: "No se pudo conectar con el servidor." };
+        return { estado: 0, ok: false, sinRespuesta: true, mensaje: "No se pudo conectar con el servidor." };
     }
 
     let datos;
     try {
         datos = await respuesta.json();
     } catch (error) {
-        return { estado: respuesta.status, ok: false,
-            mensaje: "Respuesta inesperada. Abra el sistema desde http://localhost:3001" };
+        // La respuesta no es de la API: en internet suele ser el servidor que aún no despierta
+        const mensaje = esVersionEnInternet()
+            ? "El servidor no respondió. Intente de nuevo en un minuto."
+            : "Respuesta inesperada. Abra el sistema desde http://localhost:3001";
+        return { estado: respuesta.status, ok: false, sinRespuesta: true, mensaje };
     }
 
     // Token vencido o inválido en una pantalla interna: se vuelve al inicio de sesión

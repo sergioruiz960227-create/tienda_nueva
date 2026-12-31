@@ -1,5 +1,4 @@
 document.addEventListener("DOMContentLoaded", () => {
-
     // Al llegar al inicio de sesión se cierra cualquier sesión anterior
     borrarSesion();
 
@@ -9,6 +8,9 @@ document.addEventListener("DOMContentLoaded", () => {
 
     const usuarioInput = document.getElementById("usuario");
     const passwordInput = document.getElementById("password");
+
+    const avisoArranque = document.getElementById("avisoArranque");
+    const ESPERA_ANTES_DEL_AVISO = 5000; // milisegundos
 
     function mostrarError(mensaje) {
         textoError.textContent = mensaje;
@@ -27,6 +29,7 @@ document.addEventListener("DOMContentLoaded", () => {
         usuarioInput.value = "";
         passwordInput.value = "";
         ocultarError();
+        avisoArranque.hidden = true;
     }
 
     // Al volver con la flecha "atrás" el navegador restaura lo que se había escrito: se borra por seguridad
@@ -47,9 +50,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     if (formulario) {
-
         formulario.addEventListener("submit", async (e) => {
-
             e.preventDefault();
 
             const usuario = usuarioInput.value.trim();
@@ -57,10 +58,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
             // Validar campos vacíos
             if (usuario === "" || password === "") {
-
-                mostrarError(
-                    "Por favor, complete todos los campos."
-                );
+                mostrarError("Por favor, complete todos los campos.");
 
                 return;
             }
@@ -68,20 +66,33 @@ document.addEventListener("DOMContentLoaded", () => {
             // Validar las credenciales contra la base de datos mediante la API
             const boton = formulario.querySelector("button[type='submit']");
             boton.disabled = true;
+            ocultarError();
+            avisoArranque.hidden = true;
+
+            // Si la respuesta tarda, se explica la espera
+            const temporizador = setTimeout(() => {
+                avisoArranque.hidden = !esVersionEnInternet();
+            }, ESPERA_ANTES_DEL_AVISO);
+
             const respuesta = await llamarApi("/login", "POST", { usuario, contrasena: password });
+            clearTimeout(temporizador);
             boton.disabled = false;
 
-            if (respuesta.estado === 200 && respuesta.ok) {
+            // En internet, si el servidor no alcanzó a responder, queda el aviso y se conserva lo escrito
+            if (respuesta.sinRespuesta && esVersionEnInternet()) {
+                avisoArranque.hidden = false;
+                return;
+            }
+            avisoArranque.hidden = true;
 
+            if (respuesta.estado === 200 && respuesta.ok) {
                 ocultarError();
 
                 // Se guarda el token y los datos del usuario para las demás pantallas
                 guardarSesion(respuesta.token, respuesta.usuario);
 
                 irA("../dashboard/dashboard.html");
-
             } else {
-
                 mostrarError(mensajeParaRespuesta(respuesta));
 
                 passwordInput.value = "";
@@ -95,17 +106,13 @@ document.addEventListener("DOMContentLoaded", () => {
     passwordInput.addEventListener("input", ocultarError);
 
     // Enlaces en construcción
-    const enlacesConstruccion =
-        document.querySelectorAll(".enlace-construccion");
+    const enlacesConstruccion = document.querySelectorAll(".enlace-construccion");
 
     enlacesConstruccion.forEach((enlace) => {
-
         enlace.addEventListener("click", (e) => {
-
             e.preventDefault();
 
             alert("Módulo en construcción.");
         });
     });
-
 });

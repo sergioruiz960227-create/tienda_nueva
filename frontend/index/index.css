@@ -1,24 +1,23 @@
 :root {
-    --verde-principal: #14B8A6;
-    --verde-hover: #0D9488;
+    --verde-principal: #14b8a6;
+    --verde-hover: #0d9488;
 
     --azul-oscuro: #061633;
 
-    --fondo-gris: #F8FAFC;
-    --borde: #E2E8F0;
+    --fondo-gris: #f8fafc;
+    --borde: #e2e8f0;
 
     --texto-oscuro: #111827;
-    --texto-secundario: #6B7280;
+    --texto-secundario: #6b7280;
 
-    --error-fondo: #FEF2F2;
-    --error-borde: #FECACA;
-    --error-texto: #B91C1C;
-    --error-icono: #DC2626;
+    --error-fondo: #fef2f2;
+    --error-borde: #fecaca;
+    --error-texto: #b91c1c;
+    --error-icono: #dc2626;
 
     --radius-inputs: 10px;
     --radius-card: 16px;
 }
-
 
 /* ==============================
    REINICIO GENERAL
@@ -30,7 +29,6 @@
     box-sizing: border-box;
 }
 
-
 /* ==============================
    CUERPO
    ============================== */
@@ -38,13 +36,12 @@
 body {
     min-height: 100vh;
 
-    font-family: 'Poppins', sans-serif;
+    font-family: "Poppins", sans-serif;
 
     background: var(--fondo-gris);
 
     color: var(--texto-oscuro);
 }
-
 
 /* ==============================
    CONTENEDOR DEL LOGIN
@@ -61,7 +58,6 @@ body {
     padding: 20px;
 }
 
-
 /* ==============================
    TARJETA DE LOGIN
    ============================== */
@@ -72,14 +68,13 @@ body {
 
     padding: 40px;
 
-    background: #FFFFFF;
+    background: #ffffff;
 
     border: 1px solid var(--borde);
     border-radius: var(--radius-card);
 
     box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
 }
-
 
 /* ==============================
    TITULO
@@ -98,7 +93,6 @@ body {
     letter-spacing: 0.5px;
 }
 
-
 /* ==============================
    SUBTITULO
    ============================== */
@@ -112,7 +106,6 @@ body {
 
     font-size: 14px;
 }
-
 
 /* ==============================
    MENSAJE DE ERROR
@@ -137,7 +130,6 @@ body {
     display: none;
 }
 
-
 /* Icono del error */
 
 .icono-error {
@@ -154,12 +146,11 @@ body {
 
     background: var(--error-icono);
 
-    color: #FFFFFF;
+    color: #ffffff;
 
     font-size: 14px;
     font-weight: 700;
 }
-
 
 /* Titulo del mensaje */
 
@@ -172,7 +163,6 @@ body {
     font-weight: 600;
 }
 
-
 /* Texto del mensaje */
 
 .mensaje-error p {
@@ -180,6 +170,35 @@ body {
     line-height: 1.5;
 }
 
+/* ==============================
+   AVISO DE ARRANQUE DEL SERVIDOR
+   ============================== */
+
+.aviso-arranque {
+    margin-bottom: 22px;
+    padding: 14px;
+
+    background: #fffbeb;
+
+    border: 1px solid #fde68a;
+    border-radius: var(--radius-inputs);
+
+    color: #92400e;
+}
+
+.aviso-arranque strong {
+    display: block;
+
+    margin-bottom: 3px;
+
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.aviso-arranque p {
+    font-size: 12px;
+    line-height: 1.5;
+}
 
 /* ==============================
    CAMPOS
@@ -188,7 +207,6 @@ body {
 .campo {
     margin-bottom: 20px;
 }
-
 
 /* ==============================
    ETIQUETAS
@@ -205,7 +223,6 @@ label {
     font-weight: 500;
 }
 
-
 /* ==============================
    INPUTS
    ============================== */
@@ -218,11 +235,11 @@ input {
     border: 1px solid var(--borde);
     border-radius: var(--radius-inputs);
 
-    background: #FFFFFF;
+    background: #ffffff;
 
     color: var(--texto-oscuro);
 
-    font-family: 'Poppins', sans-serif;
+    font-family: "Poppins", sans-serif;
     font-size: 14px;
 
     outline: none;
@@ -232,7 +249,6 @@ input {
         box-shadow 0.3s ease;
 }
 
-
 /* Estado focus */
 
 input:focus {
@@ -241,13 +257,11 @@ input:focus {
     box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.12);
 }
 
-
 /* Placeholder */
 
 input::placeholder {
-    color: #9CA3AF;
+    color: #9ca3af;
 }
-
 
 /* ==============================
    BOTON
@@ -263,9 +277,9 @@ button {
 
     background: var(--verde-principal);
 
-    color: #FFFFFF;
+    color: #ffffff;
 
-    font-family: 'Poppins', sans-serif;
+    font-family: "Poppins", sans-serif;
     font-size: 14px;
     font-weight: 600;
 
@@ -276,20 +290,17 @@ button {
         transform 0.2s ease;
 }
 
-
 /* Hover */
 
 button:hover {
     background: var(--verde-hover);
 }
 
-
 /* Click */
 
 button:active {
     transform: translateY(1px);
 }
-
 
 /* ==============================
    ENLACES
@@ -303,7 +314,6 @@ button:active {
     margin-top: 25px;
 }
 
-
 .links a {
     color: var(--verde-principal);
 
@@ -314,20 +324,17 @@ button:active {
     transition: color 0.3s ease;
 }
 
-
 .links a:hover {
     color: var(--verde-hover);
 
     text-decoration: underline;
 }
 
-
 /* ==============================
    RESPONSIVE
    ============================== */
 
 @media (max-width: 480px) {
-
     .login-card {
         padding: 30px 25px;
     }
@@ -340,6 +347,4 @@ button:active {
         flex-direction: column;
         align-items: center;
     }
-
 }
-
