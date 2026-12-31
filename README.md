@@ -36,8 +36,9 @@ backend/
     routes/              Rutas de la API
     services/            Reglas del negocio: transacciones (ventas, créditos) y copias de seguridad (respaldos), categorías y marcas e historial de actividad
     utils/               Validaciones, respuestas, transacciones y zona horaria compartidas
-  scripts/               Utilidades para la base de datos en la nube:
-                           cargar_estructura_nube.cjs  carga todos los SQL de basededatos/
+  scripts/               Utilidades para la base de datos:
+                           instalar_base.cjs           crea la base y el usuario admin
+                           cargar_estructura_nube.cjs  usa el instalador en la nube
                            ejecutar_sql_nube.cjs       ejecuta un solo archivo SQL
                            copiar_productos_nube.cjs   guarda la tabla productos antes de cambiar su estructura
                            corregir_hora_nube.sql      corrección única de horas ya aplicada (no volver a ejecutar)
@@ -54,21 +55,22 @@ netlify.toml             Configuración de Netlify: reenvía /api/* al backend e
 ## Instalación y ejecución
 
 1. **Requisitos:** Node.js y XAMPP (MySQL).
-2. **Base de datos:** encender MySQL y Apache en XAMPP, abrir phpMyAdmin, ir a **Importar** y cargar,
-   en este orden, `basededatos/01_estructura.sql`, `basededatos/02_datos_iniciales.sql`,
-   `basededatos/03_configuracion.sql`, `basededatos/04_categorias_marcas.sql` y `basededatos/05_bitacora.sql`. El segundo crea los usuarios de prueba y el cliente "Cliente General"; el
-   tercero crea la tabla `configuracion` (datos de la tienda) y las columnas de último acceso de `usuarios`.
-   El cuarto crea las tablas `categorias` y `marcas` y enlaza con ellas los productos; al terminar muestra dos
-   columnas `sin_enlazar` que deben dar 0. El quinto crea la tabla `bitacora_actividad`
-   (historial de actividad) y muestra `columnas`, que debe dar 8. Los cinco se pueden cargar de nuevo sin repetir datos.
-   En una base que ya estaba instalada basta con cargar los que falten, **antes** de arrancar la versión nueva.
-3. **Configuración:** dentro de `backend/`, crear un archivo `.env` con el contenido de `.env.example`
-   y reemplazar `JWT_SECRET` por una frase larga y secreta. Para las copias de seguridad, poner en `MYSQLDUMP_PATH`
-   la ruta de `mysqldump.exe` (en XAMPP: `C:\xampp\mysql\bin\mysqldump.exe`). `DB_SSL` se deja en `false` con XAMPP y se pone en `true`
-   cuando la base exige conexión segura (como en TiDB Cloud).
-4. **Dependencias y arranque** (desde la carpeta `backend/`):
+2. **Configuración:** dentro de `backend/`, crear un archivo `.env` con el contenido de `.env.example`
+   y reemplazar `JWT_SECRET` por una frase larga y secreta. En `DB_NAME` va el nombre de la base (por defecto
+   `tienda_nueva`; solo letras, números y guion bajo). Para las copias de seguridad, poner en `MYSQLDUMP_PATH` la
+   ruta de `mysqldump.exe` (en XAMPP: `C:\xampp\mysql\bin\mysqldump.exe`). `DB_SSL` se deja en `false` con XAMPP y se
+   pone en `true` cuando la base exige conexión segura (como en TiDB Cloud).
+3. **Base de datos:** encender MySQL en XAMPP y, desde la carpeta `backend/`:
    ```
    npm install
+   node scripts/instalar_base.cjs
+   ```
+   El instalador crea la base, ejecuta en orden los scripts de `basededatos/` sin modificarlos y, si no hay un
+   Administrador, pide la contraseña del usuario `admin` (entre 6 y 72 caracteres; no se muestra al escribirla).
+   Se puede ejecutar de nuevo sin repetir datos ni cambiar contraseñas. Los demás usuarios los crea el
+   Administrador desde la pantalla **Usuarios**.
+4. **Arranque** (desde la carpeta `backend/`):
+   ```
    npm run dev
    ```
 5. **Abrir el sistema** en `http://localhost:3001`. El mismo servidor entrega las pantallas,
@@ -99,6 +101,7 @@ npm run test:cobertura # además muestra qué porcentaje del código revisan
 | `catalogo.test.js`                   | Categorías y marcas: nombres limpios, repetidos, renombrar y eliminar en uso                        |
 | `actividad.test.js`                  | Registro en el historial, fallos que no interrumpen la acción y datos personales sin copiar         |
 | `actividadConsulta.test.js`          | Filtros no válidos, paginación y detalle de la consulta del historial                               |
+| `instalador.test.js`                 | Nombre de la base, contraseña del Administrador y que los SQL no creen usuarios                     |
 
 Las pruebas de `auth`, `ventasServicio`, `creditosServicio`, `limitesVendedor`, `catalogo` y las dos de actividad simulan la base de datos (`jest.mock`),
 de modo que solo se comprueba la lógica. Las consultas SQL, el resto de los controladores y el front-end se verifican con las
@@ -166,8 +169,9 @@ repositorio.
    ```
    node scripts/cargar_estructura_nube.cjs
    ```
-3. El script ejecuta uno por uno todos los `.sql` de `basededatos/` (`01_estructura.sql`, `02_datos_iniciales.sql`,
-   `03_configuracion.sql`, `04_categorias_marcas.sql` y `05_bitacora.sql`), que crean la base `tienda_nueva`. Al terminar muestra las tablas y los usuarios creados.
+3. El script usa el mismo instalador que en local (pide la contraseña de `admin` si no hay Administrador y admite
+   otro nombre de base con `$env:DB_NAME`). Ejecuta uno por uno todos los `.sql` de `basededatos/` (`01_estructura.sql`, `02_datos_iniciales.sql`,
+   `03_configuracion.sql`, `04_categorias_marcas.sql` y `05_bitacora.sql`), que crean la base.
 4. Cerrar la terminal: las variables desaparecen y no queda ninguna clave guardada.
 
 ### Cómo ejecutar un solo archivo SQL en la nube
@@ -242,15 +246,13 @@ de las guías 9 y 10 que corrige.
 | Categorías y marcas propias                                          | Tablas, «+ Nueva…» al registrar y administración en Configuración                    | Mejora nueva   |
 | Historial de actividad por usuario                                   | Registro de cada acción y pantalla de consulta para el Administrador                 | Mejora nueva   |
 | Aviso de arranque del servidor en el login                           | Explica la espera y conserva lo escrito para reintentar                              | Mejora nueva   |
+| Instalador con nombre de base configurable y sin claves publicadas   | El Administrador elige su contraseña al instalar                                     | Mejora nueva   |
 
-## Usuarios de prueba
+## Usuarios y contraseñas
 
-| Usuario     | Contraseña    | Rol           |
-| ----------- | ------------- | ------------- |
-| `admin`     | `Admin1234`   | Administrador |
-| `vendedor1` | `Vendedor123` | Vendedor      |
-
-Son credenciales de demostración; en un entorno real se deben cambiar.
+El repositorio no publica contraseñas. El usuario `admin` se crea al instalar, con la contraseña que escriba quien
+instala, y desde la pantalla **Usuarios** crea las cuentas de Vendedor. Cada usuario puede cambiar su clave en
+**Configuración → Cambiar contraseña**.
 
 ## Servicios disponibles
 
@@ -398,7 +400,7 @@ Notas:
   más recientes, hay un máximo de 60 segundos por copia y no se generan dos a la vez (`409`). El listado informa
   `estado_copias`: "Al día" (la última tiene 7 días o menos), "Desactualizado" o "Sin respaldos". La descarga solo
   acepta nombres con el formato exacto de una copia.
-- Restaurar una copia se hace a mano, con phpMyAdmin: elegir la base `tienda_nueva`, ir a **Importar** y cargar el
+- Restaurar una copia se hace a mano, con phpMyAdmin: elegir la base del sistema (por defecto `tienda_nueva`), ir a **Importar** y cargar el
   archivo `.sql` descargado. Reemplaza los datos actuales, por eso conviene generar una copia nueva antes.
   Si la copia es anterior a las categorías y marcas, después de restaurarla hay que cargar de nuevo
   `04_categorias_marcas.sql`.
