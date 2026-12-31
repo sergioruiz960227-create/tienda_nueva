@@ -214,8 +214,14 @@ Colombia, y no debe repetirse después de publicar el cambio.
 
 ### Limitaciones del plan gratuito
 
-- **Arranque lento:** Render duerme el backend tras 15 minutos sin uso. La primera petición después de ese tiempo
-  puede tardar hasta un minuto en responder mientras el servicio despierta; después funciona con normalidad.
+- **Arranque en frío (limitación aceptada):** la demora del primer acceso se debe al plan gratuito de Render, que
+  suspende el servidor tras 15 minutos sin uso. Se acepta como limitación de esta versión. Se evita con un plan de pago
+  que mantenga el servidor encendido o con una instalación local. Despertar puede tardar cerca de un minuto.
+- **Aviso en el inicio de sesión:** en las direcciones de Render y Netlify, si el ingreso tarda más de 5 segundos o el
+  servidor no responde, la pantalla explica la espera y permite reintentar. El aviso no acelera el servidor y no
+  aparece en la instalación local. Desde Netlify, que deja de esperar al backend a los 26 segundos, puede ser necesario
+  volver a pulsar **Iniciar Sesión**. Si se abre la dirección de Render con el servidor suspendido, primero se ve la
+  página de carga de Render.
 - **Respaldos:** el módulo de Respaldos depende de `mysqldump` y de guardar archivos en el disco del servidor. En
   Render no funciona igual que en XAMPP (la herramienta puede no estar disponible y el disco del plan gratuito es
   temporal), por lo que las copias de seguridad se generan en el entorno local.
@@ -235,6 +241,7 @@ de las guías 9 y 10 que corrige.
 | Surtir respeta el bloqueo de un producto                             | Solo reactiva el producto que estaba en 0                                            | Hallazgo nuevo |
 | Categorías y marcas propias                                          | Tablas, «+ Nueva…» al registrar y administración en Configuración                    | Mejora nueva   |
 | Historial de actividad por usuario                                   | Registro de cada acción y pantalla de consulta para el Administrador                 | Mejora nueva   |
+| Aviso de arranque del servidor en el login                           | Explica la espera y conserva lo escrito para reintentar                              | Mejora nueva   |
 
 ## Usuarios de prueba
 
